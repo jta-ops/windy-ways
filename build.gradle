@@ -22,6 +22,16 @@ loom {
 	}
 }
 
+fabricApi {
+	// Game tests live in src/gametest and run on a headless server: ./gradlew runGameTest
+	configureTests {
+		createSourceSet = true
+		modId = "windyways-test"
+		eula = true
+		enableClientGameTests = false
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

@@ -1,0 +1,9 @@
+{
+  "season.windyways.fall": "Fall",
+  "season.windyways.winter": "Winter",
+  "season.windyways.spring": "Spring",
+  "season.windyways.summer": "Summer",
+  "commands.windyways.season.query": "%s, day %s of %s (year %s)",
+  "commands.windyways.season.set": "It is now the first day of %s",
+  "commands.windyways.season.length": "Seasons now last %s days"
+}

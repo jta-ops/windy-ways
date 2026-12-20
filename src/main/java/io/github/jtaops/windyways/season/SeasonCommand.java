@@ -1,0 +1,85 @@
+package io.github.jtaops.windyways.season;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.world.level.Level;
+
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+
+import io.github.jtaops.windyways.WindyWays;
+
+/**
+ * {@code /season} shows the date. {@code /season set <season>} and {@code /season length <days>} change the calendar
+ * and need game master permission.
+ */
+public final class SeasonCommand {
+	private SeasonCommand() {
+	}
+
+	public static void init() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> {
+			LiteralArgumentBuilder<CommandSourceStack> set = literal("set");
+
+			for (Season season : Season.values()) {
+				set.then(literal(season.id()).executes(context -> setSeason(context, season)));
+			}
+
+			dispatcher.register(literal("season")
+					.executes(SeasonCommand::query)
+					.then(set.requires(PermissionPredicates.require(WindyWays.id("command/season/set"), PermissionLevel.GAMEMASTERS)))
+					.then(literal("length")
+							.requires(PermissionPredicates.require(WindyWays.id("command/season/length"), PermissionLevel.GAMEMASTERS))
+							.then(argument("days", IntegerArgumentType.integer(SeasonClock.MIN_DAYS_PER_SEASON, SeasonClock.MAX_DAYS_PER_SEASON))
+									.executes(SeasonCommand::setLength))));
+		});
+	}
+
+	private static ServerLevel overworld(CommandContext<CommandSourceStack> context) {
+		return context.getSource().getServer().getLevel(Level.OVERWORLD);
+	}
+
+	private static Component describe(ServerLevel level, SeasonClock clock) {
+		long dayTime = level.getDayTime();
+		return Component.translatable(
+				"commands.windyways.season.query",
+				Component.translatable(clock.season(dayTime).translationKey()),
+				clock.dayOfSeason(dayTime),
+				clock.daysPerSeason(),
+				clock.year(dayTime)
+		);
+	}
+
+	private static int query(CommandContext<CommandSourceStack> context) {
+		ServerLevel level = overworld(context);
+		SeasonClock clock = Seasons.clock(level);
+		context.getSource().sendSuccess(() -> describe(level, clock), false);
+		return clock.season(level.getDayTime()).ordinal() + 1;
+	}
+
+	private static int setSeason(CommandContext<CommandSourceStack> context, Season season) {
+		ServerLevel level = overworld(context);
+		SeasonClock clock = Seasons.clock(level).startingSeason(season, level.getDayTime());
+		Seasons.setClock(level, clock);
+		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.set", Component.translatable(season.translationKey())), true);
+		return 1;
+	}
+
+	private static int setLength(CommandContext<CommandSourceStack> context) {
+		int days = IntegerArgumentType.getInteger(context, "days");
+		ServerLevel level = overworld(context);
+		SeasonClock clock = Seasons.clock(level).withDaysPerSeason(days, level.getDayTime());
+		Seasons.setClock(level, clock);
+		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.length", days), true);
+		return days;
+	}
+}

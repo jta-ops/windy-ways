@@ -4,6 +4,9 @@ import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
 
+import io.github.jtaops.windyways.season.SeasonCommand;
+import io.github.jtaops.windyways.season.Seasons;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -13,7 +16,8 @@ public class WindyWays implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		LOGGER.info("Windy Ways loaded");
+		Seasons.init();
+		SeasonCommand.init();
 	}
 
 	public static Identifier id(String path) {
