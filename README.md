@@ -16,8 +16,13 @@ Requires Java 25.
 ```
 ./gradlew build        # jar lands in build/libs/
 ./gradlew runClient    # launch the game with the mod
-./gradlew runGameTest  # run the automated game tests
+./gradlew runGameTest        # server-side game tests
+./gradlew runClientGameTest  # opens the real client, tests the settings screen, saves screenshots
 ```
+
+## Settings screen
+
+Press `O` in the Overworld, or run `/windyways`, to change season length (from 1 real minute up to 96 days), wind strength and effect speed. Operators and the owner of a singleplayer world can change them.
 
 ## Commands
 

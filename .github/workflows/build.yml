@@ -4,11 +4,11 @@
 # against bad commits.
 
 name: build
-on: [pull_request, push]
+on: [push, workflow_dispatch]
 
 # A newer push to the same branch replaces any run still in progress.
 concurrency:
-  group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

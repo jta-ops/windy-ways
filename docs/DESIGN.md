@@ -22,7 +22,7 @@
 
 ## Build order
 
-1. ✅ Season clock, saved state, sync, `/season` command
+1. ✅ Season clock, saved state, sync, `/season` command, settings screen
 2. Winter basics: ✅ nothing grows · layered snow accumulation · torch melting
 3. Wind + drifting snow + blizzards
 4. Roof load and shedding, avalanches
@@ -37,6 +37,9 @@
 
 - **Calendar.** `SeasonClock` is an offset plus a season length. Season time is the overworld's day clock plus the offset, so clients work out the season themselves and the clock is only synced when it changes. Sleeping moves the calendar; `/time set` does not (the jump is absorbed into the offset). Default: 12 days per season, new worlds start on the first day of fall.
 - **Nothing grows.** Blocks in the `windyways:winter_dormant` block tag skip random ticks in winter. Data packs can edit the tag. Bone meal is not blocked yet.
+
+- **Settings.** `WindySettings` (wind strength, effect speed) is saved on the overworld and synced like the clock. The settings screen (`O` key or `/windyways`) edits a copy and sends `UpdateSettingsPayload` on Done; the server accepts it from operators and from the owner of a singleplayer world. Season length can go down to one real minute so a whole year can be watched quickly.
+- **Rule for every new mechanic:** multiply its per-tick rate by `Settings.get(level).effectSpeed()`, and anything wind-driven by `windStrength()`. Nothing reads these two yet, because snow, wind, leaves and fire are not built.
 
 ## Open questions
 

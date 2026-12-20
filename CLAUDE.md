@@ -15,7 +15,9 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 
 - Game tests live in `src/gametest` (test mod `windyways-test`) and run on a headless server: `./gradlew runGameTest`. CI runs them on every push. Add a test with each mechanic; a mixin that fails to apply fails this run.
 - The cloud workspace cannot reach the Fabric or Mojang servers, so nothing builds there. Push to a branch and read the CI result (`gh run watch`, `gh run view --log-failed`).
-- Nobody can see the game from CI. Anything visual needs a person to run `./gradlew runClient`.
+- Client game tests (`SettingsScreenTest`) run the real client headless in CI and save screenshots to the run's "Screenshots" artifact. The cloud workspace cannot download artifacts, so a person has to open them.
+- CI runs cannot be cancelled from the cloud workspace; a new push to the branch cancels the old run.
+- Nobody can see the live game from CI. Anything visual needs a person to run `./gradlew runClient`.
 
 ## 26.4 API notes (differs from older tutorials)
 
