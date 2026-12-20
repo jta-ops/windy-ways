@@ -22,8 +22,8 @@
 
 ## Build order
 
-1. Season clock, saved state, sync, command
-2. Winter basics: nothing grows, layered snow accumulation, torch melting
+1. ✅ Season clock, saved state, sync, `/season` command
+2. Winter basics: ✅ nothing grows · layered snow accumulation · torch melting
 3. Wind + drifting snow + blizzards
 4. Roof load and shedding, avalanches
 5. Ice: shore-in freezing, thin/thick ice
@@ -32,3 +32,13 @@
 8. Summer: drought, yellow grass, wildfire, regrowth
 9. Visual pass: custom particles, sky/fog tinting, sounds, textures
 10. Config and compatibility (Sodium/Iris, other season mods)
+
+## How it works so far
+
+- **Calendar.** `SeasonClock` is an offset plus a season length. Season time is the overworld's day clock plus the offset, so clients work out the season themselves and the clock is only synced when it changes. Sleeping moves the calendar; `/time set` does not (the jump is absorbed into the offset). Default: 12 days per season, new worlds start on the first day of fall.
+- **Nothing grows.** Blocks in the `windyways:winter_dormant` block tag skip random ticks in winter. Data packs can edit the tag. Bone meal is not blocked yet.
+
+## Open questions
+
+- Should crops grow in winter indoors near heat (a greenhouse rule)?
+- Should bone meal work in winter?

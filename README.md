@@ -16,7 +16,14 @@ Requires Java 25.
 ```
 ./gradlew build        # jar lands in build/libs/
 ./gradlew runClient    # launch the game with the mod
+./gradlew runGameTest  # run the automated game tests
 ```
+
+## Commands
+
+- `/season` – show the season, day and year
+- `/season set <fall|winter|spring|summer>` – jump to the start of a season (operators)
+- `/season length <days>` – set how many days a season lasts (operators)
 
 ## Layout
 

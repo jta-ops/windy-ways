@@ -10,3 +10,16 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 - Versions live in `gradle.properties`; check https://fabricmc.net/develop before bumping.
 - Build: `./gradlew build`. CI (`.github/workflows/build.yml`) builds every push.
 - All art, sounds and textures must be original to this mod.
+
+## Testing
+
+- Game tests live in `src/gametest` (test mod `windyways-test`) and run on a headless server: `./gradlew runGameTest`. CI runs them on every push. Add a test with each mechanic; a mixin that fails to apply fails this run.
+- The cloud workspace cannot reach the Fabric or Mojang servers, so nothing builds there. Push to a branch and read the CI result (`gh run watch`, `gh run view --log-failed`).
+- Nobody can see the game from CI. Anything visual needs a person to run `./gradlew runClient`.
+
+## 26.4 API notes (differs from older tutorials)
+
+- No `Level.getDayTime()`. Use `Seasons.dayTime(level)`, which reads `level.getDefaultClockTime()` (world clocks).
+- Command arguments must be the game's own types, converted with `.toBrigadier()`: `new IntegerArgument(MinMaxBounds.Bounds.between(a, b)).toBrigadier()`. Plain Brigadier `IntegerArgumentType` crashes at startup.
+- Command permissions: `PermissionPredicates.require(id, PermissionLevel.GAMEMASTERS)` from Fabric's permission API.
+- Per-world saved and synced state: Fabric data attachments on the level (`((AttachmentTarget) level)`).
