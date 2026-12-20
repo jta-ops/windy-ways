@@ -17,7 +17,7 @@ public class SeasonTests {
 
 	@GameTest
 	public void calendarMath(GameTestHelper helper) {
-		SeasonClock clock = new SeasonClock(0L, 10);
+		SeasonClock clock = SeasonClock.ofDays(0L, 10);
 
 		helper.assertTrue(clock.season(0L) == Season.FALL, "A new world starts in fall");
 		helper.assertTrue(clock.dayOfSeason(0L) == 1, "A new world starts on day 1");
@@ -35,10 +35,15 @@ public class SeasonTests {
 		helper.assertTrue(spring.dayOfSeason(now) == 1, "Setting the season starts at day 1");
 		helper.assertTrue(spring.year(now) == clock.year(now), "Setting the season keeps the year");
 
-		SeasonClock longer = clock.withDaysPerSeason(30, now);
+		SeasonClock longer = clock.withTicksPerSeason(30 * DAY, now);
 		helper.assertTrue(longer.season(now) == clock.season(now), "Changing the length keeps the season");
 		helper.assertTrue(Math.abs(longer.progress(now) - clock.progress(now)) < 0.001f, "Changing the length keeps progress");
 		helper.assertTrue(longer.year(now) == clock.year(now), "Changing the length keeps the year");
+
+		SeasonClock quick = clock.withTicksPerSeason(SeasonClock.TICKS_PER_MINUTE, now);
+		helper.assertTrue(quick.season(now) == clock.season(now), "A one-minute season keeps the season");
+		helper.assertTrue(quick.season(now + 1200L) == clock.season(now).next() || quick.season(now + 1199L) == clock.season(now), "A one-minute season ends within a minute");
+		helper.assertTrue(new SeasonClock(0L, 5L).ticksPerSeason() == SeasonClock.MIN_TICKS_PER_SEASON, "Season length is clamped");
 
 		SeasonClock rewound = clock.absorbingJump(-5000L);
 		helper.assertTrue(rewound.season(now - 5000L) == clock.season(now), "A time jump does not move the calendar");

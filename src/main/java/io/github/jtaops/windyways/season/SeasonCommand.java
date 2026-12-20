@@ -78,7 +78,7 @@ public final class SeasonCommand {
 	private static int setLength(CommandContext<CommandSourceStack> context) {
 		int days = context.getArgument("days", Integer.class);
 		ServerLevel level = overworld(context);
-		SeasonClock clock = Seasons.clock(level).withDaysPerSeason(days, Seasons.dayTime(level));
+		SeasonClock clock = Seasons.clock(level).withTicksPerSeason(days * SeasonClock.TICKS_PER_DAY, Seasons.dayTime(level));
 		Seasons.setClock(level, clock);
 		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.length", days), true);
 		return days;

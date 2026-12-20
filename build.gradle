@@ -28,7 +28,7 @@ fabricApi {
 		createSourceSet = true
 		modId = "windyways-test"
 		eula = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 	}
 }
 

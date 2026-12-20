@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier;
 
 import io.github.jtaops.windyways.season.SeasonCommand;
 import io.github.jtaops.windyways.season.Seasons;
+import io.github.jtaops.windyways.settings.Settings;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +19,7 @@ public class WindyWays implements ModInitializer {
 	public void onInitialize() {
 		Seasons.init();
 		SeasonCommand.init();
+		Settings.init();
 	}
 
 	public static Identifier id(String path) {
