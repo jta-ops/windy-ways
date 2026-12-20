@@ -1,0 +1,28 @@
+# Windy Ways
+
+Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscated). Mod id `windyways`, base package `io.github.jtaops.windyways`.
+
+- Design and build order: `docs/DESIGN.md`. Keep it current when a system lands.
+- `src/main` is common code; `src/client` is client-only (split source sets – common code must not reference client classes).
+- Server decides rules, client renders. Sync state with payloads; never trust the client.
+- World simulation must be budgeted per chunk per tick. No full-chunk or world scans on the tick thread.
+- Prefer Fabric API events; use Mixins only where no event exists, and keep them small.
+- Versions live in `gradle.properties`; check https://fabricmc.net/develop before bumping.
+- Build: `./gradlew build`. CI (`.github/workflows/build.yml`) builds every push.
+- All art, sounds and textures must be original to this mod.
+
+## Testing
+
+- Game tests live in `src/gametest` (test mod `windyways-test`) and run on a headless server: `./gradlew runGameTest`. CI runs them on every push. Add a test with each mechanic; a mixin that fails to apply fails this run.
+- The cloud workspace cannot reach the Fabric or Mojang servers, so nothing builds there. Push to a branch and read the CI result (`gh run watch`, `gh run view --log-failed`).
+- Client game tests (`SettingsScreenTest`) run the real client headless in CI and save screenshots to the run's "Screenshots" artifact. The cloud workspace cannot download artifacts, so a person has to open them.
+- CI runs cannot be cancelled from the cloud workspace; a new push to the branch cancels the old run.
+- Nobody can see the live game from CI. Anything visual needs a person to run `./gradlew runClient`.
+
+## 26.4 API notes (differs from older tutorials)
+
+- No `Level.getDayTime()`. Use `Seasons.dayTime(level)`, which reads `level.getDefaultClockTime()` (world clocks).
+- Command arguments must be the game's own types, converted with `.toBrigadier()`: `new IntegerArgument(MinMaxBounds.Bounds.between(a, b)).toBrigadier()`. Plain Brigadier `IntegerArgumentType` crashes at startup.
+- Command permissions: `PermissionPredicates.require(id, PermissionLevel.GAMEMASTERS)` from Fabric's permission API.
+- Per-world saved and synced state: Fabric data attachments on the level (`((AttachmentTarget) level)`).
+- Client GUI lives on `client.gui`: `client.gui.setScreen(screen)`, `client.gui.screen()`, chat via `client.gui.hud.getChat().addClientSystemMessage(text)`.
