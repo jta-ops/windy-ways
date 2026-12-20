@@ -3,11 +3,12 @@ package io.github.jtaops.windyways.season;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 
+import net.minecraft.advancements.predicates.MinMaxBounds;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -39,7 +40,7 @@ public final class SeasonCommand {
 					.then(set.requires(PermissionPredicates.require(WindyWays.id("command/season/set"), PermissionLevel.GAMEMASTERS)))
 					.then(literal("length")
 							.requires(PermissionPredicates.require(WindyWays.id("command/season/length"), PermissionLevel.GAMEMASTERS))
-							.then(argument("days", IntegerArgumentType.integer(SeasonClock.MIN_DAYS_PER_SEASON, SeasonClock.MAX_DAYS_PER_SEASON))
+							.then(argument("days", new IntegerArgument(MinMaxBounds.Bounds.between(SeasonClock.MIN_DAYS_PER_SEASON, SeasonClock.MAX_DAYS_PER_SEASON)))
 									.executes(SeasonCommand::setLength))));
 		});
 	}
@@ -75,7 +76,7 @@ public final class SeasonCommand {
 	}
 
 	private static int setLength(CommandContext<CommandSourceStack> context) {
-		int days = IntegerArgumentType.getInteger(context, "days");
+		int days = context.getArgument("days", Integer.class);
 		ServerLevel level = overworld(context);
 		SeasonClock clock = Seasons.clock(level).withDaysPerSeason(days, Seasons.dayTime(level));
 		Seasons.setClock(level, clock);
