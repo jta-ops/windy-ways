@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "windyways",
+	"version": "${version}",
+	"name": "Windy Ways",
+	"description": "Seasons that change the rules: drifting leaves, layered snow, avalanches, spring floods and summer wildfires, all pushed around by the wind.",
+	"authors": [
+		"jta-ops"
+	],
+	"contact": {
+		"homepage": "https://github.com/jta-ops/windy-ways",
+		"sources": "https://github.com/jta-ops/windy-ways",
+		"issues": "https://github.com/jta-ops/windy-ways/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/windyways/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.jtaops.windyways.WindyWays"
+		],
+		"client": [
+			"io.github.jtaops.windyways.client.WindyWaysClient"
+		]
+	},
+	"mixins": [
+		"windyways.mixins.json",
+		{
+			"config": "windyways.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
