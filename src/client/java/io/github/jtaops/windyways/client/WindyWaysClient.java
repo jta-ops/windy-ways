@@ -52,10 +52,10 @@ public class WindyWaysClient implements ClientModInitializer {
 		}
 
 		if (!Seasons.hasSeasons(client.level)) {
-			client.player.displayClientMessage(Component.translatable("windyways.settings.overworld_only"), false);
+			client.gui.hud.getChat().addClientSystemMessage(Component.translatable("windyways.settings.overworld_only"));
 			return;
 		}
 
-		client.setScreen(new SettingsScreen());
+		client.gui.setScreen(new SettingsScreen());
 	}
 }

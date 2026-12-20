@@ -23,3 +23,4 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 - Command arguments must be the game's own types, converted with `.toBrigadier()`: `new IntegerArgument(MinMaxBounds.Bounds.between(a, b)).toBrigadier()`. Plain Brigadier `IntegerArgumentType` crashes at startup.
 - Command permissions: `PermissionPredicates.require(id, PermissionLevel.GAMEMASTERS)` from Fabric's permission API.
 - Per-world saved and synced state: Fabric data attachments on the level (`((AttachmentTarget) level)`).
+- Client GUI lives on `client.gui`: `client.gui.setScreen(screen)`, `client.gui.screen()`, chat via `client.gui.hud.getChat().addClientSystemMessage(text)`.
