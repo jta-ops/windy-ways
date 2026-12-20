@@ -49,7 +49,7 @@ public final class SeasonCommand {
 	}
 
 	private static Component describe(ServerLevel level, SeasonClock clock) {
-		long dayTime = level.getDayTime();
+		long dayTime = Seasons.dayTime(level);
 		return Component.translatable(
 				"commands.windyways.season.query",
 				Component.translatable(clock.season(dayTime).translationKey()),
@@ -63,12 +63,12 @@ public final class SeasonCommand {
 		ServerLevel level = overworld(context);
 		SeasonClock clock = Seasons.clock(level);
 		context.getSource().sendSuccess(() -> describe(level, clock), false);
-		return clock.season(level.getDayTime()).ordinal() + 1;
+		return clock.season(Seasons.dayTime(level)).ordinal() + 1;
 	}
 
 	private static int setSeason(CommandContext<CommandSourceStack> context, Season season) {
 		ServerLevel level = overworld(context);
-		SeasonClock clock = Seasons.clock(level).startingSeason(season, level.getDayTime());
+		SeasonClock clock = Seasons.clock(level).startingSeason(season, Seasons.dayTime(level));
 		Seasons.setClock(level, clock);
 		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.set", Component.translatable(season.translationKey())), true);
 		return 1;
@@ -77,7 +77,7 @@ public final class SeasonCommand {
 	private static int setLength(CommandContext<CommandSourceStack> context) {
 		int days = IntegerArgumentType.getInteger(context, "days");
 		ServerLevel level = overworld(context);
-		SeasonClock clock = Seasons.clock(level).withDaysPerSeason(days, level.getDayTime());
+		SeasonClock clock = Seasons.clock(level).withDaysPerSeason(days, Seasons.dayTime(level));
 		Seasons.setClock(level, clock);
 		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.length", days), true);
 		return days;

@@ -52,6 +52,11 @@ public final class Seasons {
 		return level.dimension() == Level.OVERWORLD;
 	}
 
+	/** Total ticks on the level's day clock. Sleeping and time commands move it; it is the base of the calendar. */
+	public static long dayTime(Level level) {
+		return level.getDefaultClockTime();
+	}
+
 	/** The season clock for this level, or {@code null} if the level has no seasons. */
 	public static @Nullable SeasonClock clock(Level level) {
 		if (!hasSeasons(level)) {
@@ -64,7 +69,7 @@ public final class Seasons {
 	/** The current season in this level, or {@code null} if the level has no seasons. */
 	public static @Nullable Season current(Level level) {
 		SeasonClock clock = clock(level);
-		return clock == null ? null : clock.season(level.getDayTime());
+		return clock == null ? null : clock.season(Seasons.dayTime(level));
 	}
 
 	public static boolean is(Level level, Season season) {
@@ -84,7 +89,7 @@ public final class Seasons {
 			return;
 		}
 
-		long now = level.getDayTime();
+		long now = Seasons.dayTime(level);
 
 		if (lastDayTime != Long.MIN_VALUE) {
 			long step = now - lastDayTime;

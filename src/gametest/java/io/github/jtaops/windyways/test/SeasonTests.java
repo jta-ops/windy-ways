@@ -62,7 +62,7 @@ public class SeasonTests {
 			BlockPos pos = helper.absolutePos(wheat);
 
 			try {
-				Seasons.setClock(level, original.startingSeason(Season.WINTER, level.getDayTime()));
+				Seasons.setClock(level, original.startingSeason(Season.WINTER, Seasons.dayTime(level)));
 				helper.assertTrue(Seasons.is(level, Season.WINTER), "The clock should read winter");
 
 				for (int i = 0; i < 2000; i++) {
@@ -71,7 +71,7 @@ public class SeasonTests {
 
 				helper.assertTrue(level.getBlockState(pos).getValue(CropBlock.AGE) == 0, "Wheat must not grow in winter");
 
-				Seasons.setClock(level, original.startingSeason(Season.SUMMER, level.getDayTime()));
+				Seasons.setClock(level, original.startingSeason(Season.SUMMER, Seasons.dayTime(level)));
 
 				for (int i = 0; i < 2000; i++) {
 					level.getBlockState(pos).randomTick(level, pos, level.getRandom());
