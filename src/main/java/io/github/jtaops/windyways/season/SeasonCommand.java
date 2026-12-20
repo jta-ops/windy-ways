@@ -40,7 +40,7 @@ public final class SeasonCommand {
 					.then(set.requires(PermissionPredicates.require(WindyWays.id("command/season/set"), PermissionLevel.GAMEMASTERS)))
 					.then(literal("length")
 							.requires(PermissionPredicates.require(WindyWays.id("command/season/length"), PermissionLevel.GAMEMASTERS))
-							.then(argument("days", new IntegerArgument(MinMaxBounds.Bounds.between(SeasonClock.MIN_DAYS_PER_SEASON, SeasonClock.MAX_DAYS_PER_SEASON)))
+							.then(argument("days", new IntegerArgument(MinMaxBounds.Bounds.between(SeasonClock.MIN_DAYS_PER_SEASON, SeasonClock.MAX_DAYS_PER_SEASON)).toBrigadier())
 									.executes(SeasonCommand::setLength))));
 		});
 	}
