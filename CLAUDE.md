@@ -39,3 +39,4 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 - To find out whether a vanilla method exists, call it in a scratch class and read the CI compile errors (javac prints the expected arguments when the name is right).
 - Heightmaps (`MOTION_BLOCKING`, `MOTION_BLOCKING_NO_LEAVES`) do not count this mod's blocks or thin snow. Use `Layers.surfaceY` / `Layers.groundY`, or `WORLD_SURFACE` when any non-air block will do.
 - The game-test world is void (no rain). Tests that need weather call `requireSeasonalBiome`, which runs `/fillbiome ... plains`. Arenas have barrier walls one block outside them, so keep wind sources at least 6 blocks in from the upwind edge.
+- A model that names a texture that does not exist logs `Missing textures in model <id>` in the client game test. After changing assets, search the CI log for that line.
