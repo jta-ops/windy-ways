@@ -8,7 +8,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 import io.github.jtaops.windyways.block.ModBlocks;
 import io.github.jtaops.windyways.climate.Climate;
@@ -41,7 +40,7 @@ public final class MeltSim {
 			}
 		}
 
-		BlockPos ground = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+		BlockPos ground = new BlockPos(x, Layers.groundY(level, x, z) - 1, z);
 		BlockState groundState = level.getBlockState(ground);
 		BlockState onGround = level.getBlockState(ground.above());
 

@@ -33,3 +33,5 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 - `BlockAndTintGetter` lives in `net.minecraft.client.renderer.block` (client only). Tints: `BlockTintSource` + Fabric `BlockColorRegistry`.
 - Entity types are `EntityTypes.COW` etc.; spawn with `type.spawn(level, pos, EntitySpawnReason.NATURAL)`.
 - To find out whether a vanilla method exists, call it in a scratch class and read the CI compile errors (javac prints the expected arguments when the name is right).
+- Heightmaps (`MOTION_BLOCKING`, `MOTION_BLOCKING_NO_LEAVES`) do not count this mod's blocks or thin snow. Use `Layers.surfaceY` / `Layers.groundY`, or `WORLD_SURFACE` when any non-air block will do.
+- The game-test world is void (no rain). Tests that need weather call `requireSeasonalBiome`, which runs `/fillbiome ... plains`. Arenas have barrier walls one block outside them, so keep wind sources at least 6 blocks in from the upwind edge.

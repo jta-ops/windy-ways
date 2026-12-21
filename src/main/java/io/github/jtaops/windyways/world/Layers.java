@@ -71,12 +71,34 @@ public final class Layers {
 			}
 		}
 
-		// Thin layers do not always register on the heightmap, so step up over any that are there.
-		for (int i = 0; i < 4 && kind.isPart(level.getBlockState(cursor.set(x, y, z))); i++) {
+		return stepOver(level, kind, x, y, z);
+	}
+
+	/**
+	 * Heightmaps do not count every block (thin layers and this mod's own blocks are missed), so from the heightmap's
+	 * answer keep stepping up while there is still something solid, or more of this material, in the way.
+	 */
+	private static int stepOver(LevelReader level, @Nullable Kind kind, int x, int y, int z) {
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
+		for (int i = 0; i < 6; i++) {
+			BlockState state = level.getBlockState(cursor.set(x, y, z));
+			boolean part = kind != null && kind.isPart(state);
+			boolean solid = !state.isAir() && state.getFluidState().isEmpty() && !Shelter.isLeafy(state) && state.isCollisionShapeFullBlock(level, cursor);
+
+			if (!part && !solid) {
+				break;
+			}
+
 			y++;
 		}
 
 		return y;
+	}
+
+	/** Y of the first open block above the ground itself: under the trees, on top of any solid block. */
+	public static int groundY(LevelReader level, int x, int z) {
+		return stepOver(level, null, x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
 	}
 
 	/** Total depth of this material on the column, in layers. */

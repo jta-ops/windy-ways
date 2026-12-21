@@ -194,8 +194,9 @@ public class WeatherTests {
 		ServerLevel level = helper.getLevel();
 		floor(helper, Blocks.STONE);
 		requireSeasonalBiome(helper);
-		pileSnow(helper, 5, 5, 3);
-		pileSnow(helper, 12, 12, 3);
+		// Two layers: deep enough to see, shallow enough not to slide.
+		pileSnow(helper, 5, 5, 2);
+		pileSnow(helper, 12, 12, 2);
 		helper.setBlock(new BlockPos(6, 1, 5), Blocks.GLOWSTONE);
 
 		// Light takes a moment to spread.
@@ -210,7 +211,7 @@ public class WeatherTests {
 			}
 
 			helper.assertTrue(snow(helper, 5, 5) == 0, "Snow beside a light should melt away");
-			helper.assertTrue(snow(helper, 12, 12) == 3, "Snow away from the light should stay");
+			helper.assertTrue(snow(helper, 12, 12) == 2, "Snow away from the light should stay, got " + snow(helper, 12, 12));
 			helper.succeed();
 		});
 	}

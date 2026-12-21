@@ -17,7 +17,8 @@ public final class IceSim {
 	}
 
 	public static void tick(ServerLevel level, int x, int z, Climate climate, RandomSource random) {
-		BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+		// WORLD_SURFACE finds the top block that is not air, which includes this mod's thin ice.
+		BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
 		BlockState state = level.getBlockState(top);
 
 		if (climate.isFrozen(level, top) && !SnowSim.isHeated(level, top.above())) {

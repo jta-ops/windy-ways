@@ -15,7 +15,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
+import io.github.jtaops.windyways.world.Layers;
 import net.minecraft.world.phys.AABB;
 
 import io.github.jtaops.windyways.climate.Climate;
@@ -64,7 +64,7 @@ public final class SeasonalSpawns {
 		int distance = 24 + random.nextInt(24);
 		int x = player.blockPosition().getX() + (int) (Math.cos(angle) * distance);
 		int z = player.blockPosition().getZ() + (int) (Math.sin(angle) * distance);
-		BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		BlockPos pos = new BlockPos(x, Layers.groundY(level, x, z), z);
 
 		if (!level.isLoaded(pos) || !isGoodGround(level, pos)) {
 			return 0;

@@ -10,7 +10,6 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -155,7 +154,7 @@ public final class WorldSim {
 
 	/** A windstorm tears up the short grass and ferns it can reach. Grass behind a wall is spared. */
 	public static boolean flattenGrass(ServerLevel level, int x, int z, Climate climate, RandomSource random) {
-		BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+		BlockPos pos = new BlockPos(x, Layers.groundY(level, x, z), z);
 		BlockState state = level.getBlockState(pos);
 
 		if ((state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN) || state.is(Blocks.TALL_GRASS) || state.is(Blocks.LARGE_FERN))
@@ -174,7 +173,7 @@ public final class WorldSim {
 			return;
 		}
 
-		BlockPos ground = new BlockPos(strike.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, strike.getX(), strike.getZ()), strike.getZ());
+		BlockPos ground = new BlockPos(strike.getX(), Layers.groundY(level, strike.getX(), strike.getZ()), strike.getZ());
 		Wildfire.ignite(level, ground);
 	}
 }
