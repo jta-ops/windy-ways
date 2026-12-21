@@ -405,6 +405,7 @@ public class WeatherTests {
 		wall(helper, 11, 6);
 		BlockState oak = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
 		helper.setBlock(new BlockPos(6, 4, 6), oak);
+		helper.setBlock(new BlockPos(6, 4, 5), Blocks.OAK_LOG);
 		helper.setBlock(new BlockPos(13, 4, 6), oak);
 		helper.setBlock(new BlockPos(6, 4, 12), oak.setValue(LeavesBlock.PERSISTENT, true));
 		BlockPos exposed = abs(helper, 6, 4, 6);
@@ -442,6 +443,13 @@ public class WeatherTests {
 		}
 
 		helper.assertTrue(level.getBlockState(exposed).is(Blocks.OAK_LEAVES), "Bare branches should grow back into leaves in spring");
+
+		// Cut the tree down and the crumbling block, like any leaves, has nothing to hang on to.
+		LeafSim.tick(level, exposed.getX(), exposed.getZ(), LATE_FALL, level.getRandom());
+		helper.assertTrue(level.getBlockState(exposed).getBlock() instanceof CrumblingLeavesBlock, "Leaves should start crumbling again in fall");
+		helper.setBlock(new BlockPos(6, 4, 5), Blocks.AIR);
+		LeafSim.tick(level, exposed.getX(), exposed.getZ(), LATE_FALL, level.getRandom());
+		helper.assertTrue(level.getBlockState(exposed).isAir(), "Crumbling leaves with no tree left should fall apart");
 
 		for (Block leavesBlock : ModBlocks.leavesWithCrumblingTwin()) {
 			helper.assertTrue(ModBlocks.crumblingFor(leavesBlock).leaves() == leavesBlock, "Every kind of leaves needs its own crumbling block");

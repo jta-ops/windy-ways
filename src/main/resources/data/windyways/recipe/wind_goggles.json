@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LXL",
+    "GLG"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "G": "minecraft:glass_pane",
+    "X": "minecraft:feather"
+  },
+  "result": {
+    "id": "windyways:wind_goggles",
+    "count": 1
+  }
+}

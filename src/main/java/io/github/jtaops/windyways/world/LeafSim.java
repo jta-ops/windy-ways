@@ -3,11 +3,13 @@ package io.github.jtaops.windyways.world;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +52,12 @@ public final class LeafSim {
 		boolean hit = windy && Shelter.facesWind(level, pos, climate);
 
 		if (state.getBlock() instanceof CrumblingLeavesBlock crumbling) {
+			state = refreshDistance(level, pos, state);
+
+			if (state == null) {
+				return;
+			}
+
 			int stage = state.getValue(CrumblingLeavesBlock.STAGE);
 			boolean deciduous = crumbling.leaves().defaultBlockState().is(ModBlocks.DECIDUOUS_LEAVES);
 
@@ -97,6 +105,40 @@ public final class LeafSim {
 			level.setBlock(pos, crumbling, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			shedLeaves(level, pos, climate, random);
 		}
+	}
+
+	/**
+	 * Vanilla leaves keep track of how far they are from a log and decay when the tree is cut down. Crumbling leaves
+	 * do the same, one visit at a time: the distance is recounted from the neighbours, and a block that is no longer
+	 * attached to any tree falls apart.
+	 *
+	 * @return the updated state, or {@code null} if the block was removed
+	 */
+	public static @Nullable BlockState refreshDistance(ServerLevel level, BlockPos pos, BlockState state) {
+		int distance = 7;
+
+		for (Direction direction : Direction.values()) {
+			BlockState neighbour = level.getBlockState(pos.relative(direction));
+
+			if (neighbour.is(BlockTags.LOGS)) {
+				distance = 1;
+				break;
+			} else if (neighbour.hasProperty(CrumblingLeavesBlock.DISTANCE)) {
+				distance = Math.min(distance, neighbour.getValue(CrumblingLeavesBlock.DISTANCE) + 1);
+			}
+		}
+
+		if (distance >= 7) {
+			level.destroyBlock(pos, false);
+			return null;
+		}
+
+		if (distance != state.getValue(CrumblingLeavesBlock.DISTANCE)) {
+			state = state.setValue(CrumblingLeavesBlock.DISTANCE, distance);
+			level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+
+		return state;
 	}
 
 	/** Picks a random leaf block in the top of this column, or {@code null} if the column has none. */

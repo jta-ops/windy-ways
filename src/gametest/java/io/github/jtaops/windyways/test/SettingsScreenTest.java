@@ -45,7 +45,30 @@ public class SettingsScreenTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			context.takeScreenshot("settings_screen_changed");
 			context.setScreen(() -> null);
+
+			// A quick tour for the screenshots: a few seconds of each season at high effect speed, so a person can
+			// see what the world looks like without having to play through a year.
+			context.runOnClient(client -> ClientPlayNetworking.send(new UpdateSettingsPayload(4L * SeasonClock.TICKS_PER_DAY, 1.5f, 20.0f)));
+			singleplayer.getConnection().waitForServerboundPackets();
+			singleplayer.getServer().runCommand("time set noon");
+			singleplayer.getServer().runCommand("item replace entity @a armor.head with windyways:wind_goggles");
+
+			tour(context, singleplayer, "fall", "clear");
+			tour(context, singleplayer, "winter", "rain");
+			tour(context, singleplayer, "spring", "clear");
+			tour(context, singleplayer, "summer", "clear");
+
+			singleplayer.getServer().runCommand("item replace entity @a armor.head with windyways:temperature_goggles");
+			context.waitTicks(40);
+			context.takeScreenshot("tour_temperature_goggles");
 		}
+	}
+
+	private static void tour(ClientGameTestContext context, TestSingleplayerContext singleplayer, String season, String weather) {
+		singleplayer.getServer().runCommand("season set " + season);
+		singleplayer.getServer().runCommand("weather " + weather);
+		context.waitTicks(200);
+		context.takeScreenshot("tour_" + season);
 	}
 
 	private static void check(boolean condition, String message) {
