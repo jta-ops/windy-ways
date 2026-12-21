@@ -32,6 +32,9 @@ public class WindyWaysClient implements ClientModInitializer {
 					return 1;
 				})));
 
+		ClientWeather.init();
+		ClientTickEvents.END_CLIENT_TICK.register(ClientWeather::tick);
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			boolean requested = openSettingsRequested;
 			openSettingsRequested = false;

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import io.github.jtaops.windyways.WindyWays;
+import io.github.jtaops.windyways.world.WorldSim;
 
 /**
  * Entry point for asking what season it is. Works on both the server and the client.
@@ -78,6 +79,7 @@ public final class Seasons {
 
 	public static void setClock(ServerLevel level, SeasonClock clock) {
 		((AttachmentTarget) level).setAttached(CLOCK, clock);
+		WorldSim.invalidate();
 	}
 
 	/**

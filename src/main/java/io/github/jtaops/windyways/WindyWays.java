@@ -4,9 +4,12 @@ import net.fabricmc.api.ModInitializer;
 
 import net.minecraft.resources.Identifier;
 
+import io.github.jtaops.windyways.block.ModBlocks;
+import io.github.jtaops.windyways.item.ModItems;
 import io.github.jtaops.windyways.season.SeasonCommand;
 import io.github.jtaops.windyways.season.Seasons;
 import io.github.jtaops.windyways.settings.Settings;
+import io.github.jtaops.windyways.world.WorldSim;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,9 +20,12 @@ public class WindyWays implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		ModBlocks.init();
+		ModItems.init();
 		Seasons.init();
 		SeasonCommand.init();
 		Settings.init();
+		WorldSim.init();
 	}
 
 	public static Identifier id(String path) {

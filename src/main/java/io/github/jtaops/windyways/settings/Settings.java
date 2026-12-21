@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import io.github.jtaops.windyways.WindyWays;
 import io.github.jtaops.windyways.season.SeasonClock;
 import io.github.jtaops.windyways.season.Seasons;
+import io.github.jtaops.windyways.world.WorldSim;
 
 /**
  * Where the rest of the mod reads its tuning from, and where changes from the settings screen are checked and applied.
@@ -66,6 +67,7 @@ public final class Settings {
 
 	public static void set(ServerLevel overworld, WindySettings settings) {
 		((AttachmentTarget) overworld).setAttached(ATTACHMENT, settings);
+		WorldSim.invalidate();
 	}
 
 	/** Operators may change settings, and so may the owner of a singleplayer world even with cheats off. */

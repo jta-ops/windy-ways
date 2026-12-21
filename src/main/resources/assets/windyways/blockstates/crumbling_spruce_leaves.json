@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=1": {
+      "model": "windyways:block/crumbling_spruce_leaves_1"
+    },
+    "stage=2": {
+      "model": "windyways:block/crumbling_spruce_leaves_2"
+    },
+    "stage=3": {
+      "model": "windyways:block/crumbling_spruce_leaves_3"
+    },
+    "stage=4": {
+      "model": "windyways:block/bare_branches"
+    }
+  }
+}

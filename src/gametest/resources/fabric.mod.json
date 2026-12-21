@@ -6,7 +6,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"io.github.jtaops.windyways.test.SeasonTests"
+			"io.github.jtaops.windyways.test.SeasonTests",
+			"io.github.jtaops.windyways.test.WeatherTests"
 		],
 		"fabric-client-gametest": [
 			"io.github.jtaops.windyways.test.SettingsScreenTest"
