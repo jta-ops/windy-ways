@@ -26,3 +26,10 @@ Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscat
 - Command permissions: `PermissionPredicates.require(id, PermissionLevel.GAMEMASTERS)` from Fabric's permission API.
 - Per-world saved and synced state: Fabric data attachments on the level (`((AttachmentTarget) level)`).
 - Client GUI lives on `client.gui`: `client.gui.setScreen(screen)`, `client.gui.screen()`, chat via `client.gui.hud.getChat().addClientSystemMessage(text)`.
+- `BlockState.blocksMotion()` is gone: use `state.getCollisionShape(level, pos).isEmpty()` or `state.isCollisionShapeFullBlock(level, pos)`.
+- Sounds come in sets: `SoundEvents.SNOW.breakSound().orElseThrow().value()` (also `GLASS`, `GRASS`, `STONE`, `ICE`; `placeSound()` too).
+- No `ServerLevel.setWeatherParameters`: run the `/weather` command (`EventDirector.weather`).
+- Redraw chunks on the client with `ClientLevel.setSectionRangeDirty(minSX, minSY, minSZ, maxSX, maxSY, maxSZ)`; `LevelRenderer.allChanged()` is gone.
+- `BlockAndTintGetter` lives in `net.minecraft.client.renderer.block` (client only). Tints: `BlockTintSource` + Fabric `BlockColorRegistry`.
+- Entity types are `EntityTypes.COW` etc.; spawn with `type.spawn(level, pos, EntitySpawnReason.NATURAL)`.
+- To find out whether a vanilla method exists, call it in a scratch class and read the CI compile errors (javac prints the expected arguments when the name is right).

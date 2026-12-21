@@ -44,6 +44,7 @@ public final class ClientWeather {
 	private static final int DEFAULT_GRASS = 0x7CBD6B;
 	/** Redrawing every chunk is costly, so colours are refreshed at most this often. */
 	private static final int MIN_REDRAW_TICKS = 200;
+	private static final int REDRAW_CHUNKS = 12;
 
 	private static @Nullable Climate climate;
 	private static int redrawKey = -1;
@@ -130,7 +131,11 @@ public final class ClientWeather {
 
 		if (key != redrawKey && (redrawKey == -1 || ticksSinceRedraw >= MIN_REDRAW_TICKS)) {
 			if (redrawKey != -1) {
-				client.levelRenderer.allChanged();
+				// Ask for the chunks around the player to be redrawn with the new colours. They rebuild over the
+				// next few frames, the same way they do after a biome change.
+				int sectionX = player.blockPosition().getX() >> 4;
+				int sectionZ = player.blockPosition().getZ() >> 4;
+				level.setSectionRangeDirty(sectionX - REDRAW_CHUNKS, level.getMinSectionY(), sectionZ - REDRAW_CHUNKS, sectionX + REDRAW_CHUNKS, level.getMaxSectionY(), sectionZ + REDRAW_CHUNKS);
 			}
 
 			redrawKey = key;
