@@ -152,7 +152,7 @@ public final class LeafSim {
 	/** A puff of loose leaves leaves the block; one layer's worth flies off to land somewhere downwind. */
 	public static @Nullable BlockPos shedLeaves(ServerLevel level, BlockPos from, Climate climate, RandomSource random) {
 		level.sendParticles(ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, LEAF_COLOR), from.getX() + 0.5, from.getY() + 0.5, from.getZ() + 0.5, 8, 0.4, 0.4, 0.4, 0.0);
-		level.playSound(null, from, SoundEvents.GRASS_BREAK, SoundSource.BLOCKS, 0.25f, 1.4f);
+		level.playSound(null, from, SoundEvents.GRASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.25f, 1.4f);
 
 		BlockPos landing = flightPath(level, from, climate);
 		return landing != null && Layers.dropFrom(level, Layers.LEAVES, landing) ? landing : null;

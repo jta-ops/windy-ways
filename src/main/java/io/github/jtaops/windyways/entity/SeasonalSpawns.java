@@ -100,7 +100,7 @@ public final class SeasonalSpawns {
 		BlockState ground = level.getBlockState(pos.below());
 		BlockState here = level.getBlockState(pos);
 		return (ground.is(Blocks.GRASS_BLOCK) || ground.is(BlockTags.DIRT) || ground.is(Blocks.SNOW_BLOCK))
-				&& here.getFluidState().isEmpty() && !here.blocksMotion()
+				&& here.getFluidState().isEmpty() && here.getCollisionShape(level, pos).isEmpty()
 				&& level.getBlockState(pos.above()).isAir();
 	}
 }

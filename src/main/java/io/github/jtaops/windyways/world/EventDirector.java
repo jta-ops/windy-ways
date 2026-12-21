@@ -56,6 +56,11 @@ public final class EventDirector {
 		}
 	}
 
+	/** Sets the sky the same way the {@code /weather} command does. */
+	private static void weather(ServerLevel level, String kind, int ticks) {
+		level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "weather " + kind + " " + ticks + "t");
+	}
+
 	private static void begin(ServerLevel level, WeatherEvent event, int duration) {
 		Component message = Component.translatable(event.translationKey() + ".start");
 
@@ -64,8 +69,8 @@ public final class EventDirector {
 		}
 
 		switch (event) {
-			case BLIZZARD, DOWNPOUR -> level.setWeatherParameters(0, duration, true, false);
-			case HEATWAVE, DRY_LIGHTNING -> level.setWeatherParameters(duration, 0, false, false);
+			case BLIZZARD, DOWNPOUR -> weather(level, "rain", duration);
+			case HEATWAVE, DRY_LIGHTNING -> weather(level, "clear", duration);
 			default -> {
 			}
 		}

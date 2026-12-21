@@ -135,7 +135,7 @@ public final class SnowSim {
 		}
 
 		level.destroyBlock(roof, true);
-		level.playSound(null, roof, SoundEvents.SNOW_BREAK, SoundSource.BLOCKS, 1.0f, 0.6f);
+		level.playSound(null, roof, SoundEvents.SNOW.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 1.0f, 0.6f);
 
 		for (int i = 0; i < depth / 2; i++) {
 			if (!Layers.dropFrom(level, Layers.SNOW, roof)) {
@@ -206,7 +206,7 @@ public final class SnowSim {
 			}
 
 			if (moves == 0) {
-				level.playSound(null, new BlockPos(cx, surfaceY, cz), SoundEvents.SNOW_BREAK, SoundSource.BLOCKS, 1.0f, 0.5f);
+				level.playSound(null, new BlockPos(cx, surfaceY, cz), SoundEvents.SNOW.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 1.0f, 0.5f);
 			}
 
 			moves++;

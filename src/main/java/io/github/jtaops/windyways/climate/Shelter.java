@@ -22,7 +22,7 @@ public final class Shelter {
 
 	/** True for blocks the wind cannot blow through. Leaves and plants let it pass. */
 	public static boolean blocksWind(BlockGetter level, BlockPos pos, BlockState state) {
-		return state.blocksMotion() && !isLeafy(state) && state.isCollisionShapeFullBlock(level, pos);
+		return !isLeafy(state) && state.isCollisionShapeFullBlock(level, pos);
 	}
 
 	/** True if something solid stands within a few blocks upwind of {@code pos}, at the same height. */
@@ -48,6 +48,6 @@ public final class Shelter {
 	public static boolean facesWind(BlockGetter level, BlockPos pos, Climate climate) {
 		BlockPos upwind = pos.offset(-climate.stepX(), 0, -climate.stepZ());
 		BlockState state = level.getBlockState(upwind);
-		return !state.blocksMotion() && !isLeafy(state) && !isSheltered(level, pos, climate);
+		return state.getCollisionShape(level, upwind).isEmpty() && !isLeafy(state) && !isSheltered(level, pos, climate);
 	}
 }

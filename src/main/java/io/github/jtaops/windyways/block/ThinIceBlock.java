@@ -29,7 +29,7 @@ public class ThinIceBlock extends HalfTransparentBlock {
 	}
 
 	public static void crack(ServerLevel level, BlockPos pos) {
-		level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8f, 1.2f);
+		level.playSound(null, pos, SoundEvents.GLASS.breakSound().orElseThrow().value(), SoundSource.BLOCKS, 0.8f, 1.2f);
 		level.destroyBlock(pos, false);
 		level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
 	}
