@@ -2,12 +2,12 @@
 
 A Fabric mod for Minecraft: Java Edition 26.4.1 that adds seasons which change the rules of the world, with wind tying them together.
 
-- **Fall** – leaves turn from the mountaintop down, crumble on the windward side first, fly downwind and pile up against walls.
-- **Winter** – nothing grows, snow stacks in layers, flat roofs collapse, steep roofs shed, drifts build, lakes freeze from the shore, avalanches slide.
-- **Spring** – snow melts in sunlight first, meltwater makes puddles and ponds, rivers spill their banks, crops race, young animals appear.
-- **Summer** – grass yellows, ponds dry, lightning starts wind-driven wildfires, burned ground regrows fastest.
-- **Every day** – a 10% chance of a windstorm, blizzard, downpour, heatwave or dry lightning.
-- **Wind and temperature goggles** – wear them to see where the wind reaches and how warm the ground is.
+- **Fall** – leaves turn from the mountaintop down, crumble on the windward side first, and blow into litter against walls.
+- **Winter** – nothing grows, snow stacks in layers, flat roofs collapse, drifts build, lakes freeze from the shore with brittle ice in the middle, avalanches slide.
+- **Spring** – snow melts in sunlight first and trickles away, trees fill back in, flowers bloom, young animals appear.
+- **Summer** – grass yellows, small water dries in the sun, and any fire can become a wildfire that chars what it burns.
+- **Every day** – a chance of a windstorm, blizzard, downpour, heatwave or dry lightning. One year in four has a harsh winter or a scorching summer.
+- **Tools** – wind goggles, temperature goggles and a weather vane.
 
 The exact rules are in [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -28,13 +28,14 @@ Press `O` in the Overworld, or run `/windyways`, to change season length (from 1
 
 ## Items
 
-Everything is in the Windy Ways creative tab. Goggles can be crafted: leather, glass panes and a feather (wind) or redstone (temperature).
+Everything is in the Windy Ways creative tab. Crafting: goggles from leather, glass panes and a feather (wind) or redstone (temperature); a weather vane from a copper ingot over two iron ingots.
 
 ## Commands
 
 - `/season` – show the season, day and year
 - `/season set <fall|winter|spring|summer>` – jump to the start of a season (operators)
 - `/season length <days>` – set how many days a season lasts (operators)
+- `/season event <windstorm|blizzard|downpour|heatwave|dry_lightning|clear>` – start or end a weather event (operators)
 
 ## Assets
 

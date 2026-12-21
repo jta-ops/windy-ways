@@ -2,7 +2,11 @@
 
 Fabric mod, Minecraft Java 26.4.1, Java 25, Mojang names (the game is unobfuscated). Mod id `windyways`, base package `io.github.jtaops.windyways`.
 
-- Design and build order: `docs/DESIGN.md`. Keep it current when a system lands.
+- Design and rules: `docs/DESIGN.md`. Keep it current when a system lands.
+- **Version** is a whole number in `gradle.properties` (`version=3`). Every change delivered to the owner bumps it by one. Never renumber or re-version work that is already delivered.
+- **Delivery:** finished work goes straight onto `main`, with no pull requests. Use the scratch branch `work` for compile-and-test runs, then fast-forward `main` to it.
+- Do not go back and change delivered work to fit a rule the owner set later; new rules apply from the next change on.
+- Assets are generated: edit `tools/generate_assets.py` and re-run it, never the JSON or PNG files. Prefer the game's own textures; the owner dislikes flat or noisy hand-made textures.
 - `src/main` is common code; `src/client` is client-only (split source sets – common code must not reference client classes).
 - Server decides rules, client renders. Sync state with payloads; never trust the client.
 - World simulation must be budgeted per chunk per tick. No full-chunk or world scans on the tick thread.
