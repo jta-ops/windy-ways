@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -72,7 +71,9 @@ public final class WorldSim {
 
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
 			if (Seasons.hasSeasons(level) && LOADED.size() < MAX_QUEUED_CHUNKS) {
-				LOADED.enqueue(chunk.getPos().toLong());
+				int chunkX = chunk.getPos().getMinBlockX() >> 4;
+				int chunkZ = chunk.getPos().getMinBlockZ() >> 4;
+				LOADED.enqueue(((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL));
 			}
 		});
 
@@ -164,8 +165,8 @@ public final class WorldSim {
 
 		for (int i = 0; i < CATCH_UP_CHUNKS && !LOADED.isEmpty(); i++) {
 			long packed = LOADED.dequeueLong();
-			int chunkX = ChunkPos.getX(packed);
-			int chunkZ = ChunkPos.getZ(packed);
+			int chunkX = (int) (packed >> 32);
+			int chunkZ = (int) packed;
 
 			if (level.hasChunk(chunkX, chunkZ)) {
 				for (int j = 0; j < CATCH_UP_COLUMNS; j++) {
