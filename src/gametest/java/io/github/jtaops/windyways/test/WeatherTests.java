@@ -97,7 +97,13 @@ public class WeatherTests {
 		}
 	}
 
+	/** The test world is void, where it never rains. Scenes that need weather turn their arena into plains first. */
 	private static void requireSeasonalBiome(GameTestHelper helper) {
+		BlockPos from = abs(helper, 0, 0, 0);
+		BlockPos to = abs(helper, 15, 9, 15);
+		var server = helper.getLevel().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+				"fillbiome %d %d %d %d %d %d minecraft:plains".formatted(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ()));
 		helper.assertTrue(Climate.isSeasonal(helper.getLevel(), abs(helper, 8, 1, 8)), "The test world must use a temperate biome with rain");
 	}
 
@@ -278,7 +284,13 @@ public class WeatherTests {
 	public void windPilesSnowAgainstAndBehindWalls(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		floor(helper, Blocks.STONE);
-		wall(helper, 10, 4);
+
+		for (int z = 5; z < 16; z++) {
+			for (int y = 1; y <= 4; y++) {
+				helper.setBlock(new BlockPos(10, y, z), Blocks.STONE);
+			}
+		}
+
 		pileSnow(helper, 5, 7, 2);
 		BlockPos open = abs(helper, 5, 0, 7);
 
@@ -293,15 +305,13 @@ public class WeatherTests {
 		helper.assertTrue(Layers.drift(level, Layers.SNOW, lee.getX(), lee.getZ(), MIDWINTER) == null, "Snow sheltered behind the wall should stay put");
 
 		// A low wall: snow blows over the top and drops in the still air right behind it.
-		for (int y = 1; y <= 1; y++) {
-			helper.setBlock(new BlockPos(4, y, 2), Blocks.STONE);
-		}
-
-		pileSnow(helper, 1, 2, 3);
-		BlockPos low = abs(helper, 1, 0, 2);
+		helper.setBlock(new BlockPos(8, 1, 2), Blocks.STONE);
+		pileSnow(helper, 6, 2, 3);
+		BlockPos low = abs(helper, 6, 0, 2);
 		BlockPos behind = Layers.drift(level, Layers.SNOW, low.getX(), low.getZ(), MIDWINTER);
 		helper.assertTrue(behind != null, "Snow should blow over a low wall");
-		helper.assertTrue(snow(helper, 5, 2) == 1, "The drift should form just behind the low wall");
+		helper.assertTrue(snow(helper, 9, 2) == 1, "The drift should form just behind the low wall, got " + snow(helper, 9, 2));
+		helper.assertTrue(snow(helper, 10, 2) == 0, "The drift should not carry on past the wall's wind shadow");
 		helper.succeed();
 	}
 
@@ -391,29 +401,29 @@ public class WeatherTests {
 	public void leavesCrumbleWindwardFirstAndPileAtTheWall(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		floor(helper, Blocks.STONE);
-		wall(helper, 9, 6);
+		wall(helper, 11, 6);
 		BlockState oak = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1);
-		helper.setBlock(new BlockPos(4, 4, 6), oak);
-		helper.setBlock(new BlockPos(12, 4, 6), oak);
-		helper.setBlock(new BlockPos(4, 4, 12), oak.setValue(LeavesBlock.PERSISTENT, true));
-		BlockPos exposed = abs(helper, 4, 4, 6);
-		BlockPos sheltered = abs(helper, 12, 4, 6);
-		BlockPos placed = abs(helper, 4, 4, 12);
+		helper.setBlock(new BlockPos(6, 4, 6), oak);
+		helper.setBlock(new BlockPos(13, 4, 6), oak);
+		helper.setBlock(new BlockPos(6, 4, 12), oak.setValue(LeavesBlock.PERSISTENT, true));
+		BlockPos exposed = abs(helper, 6, 4, 6);
+		BlockPos sheltered = abs(helper, 13, 4, 6);
+		BlockPos placed = abs(helper, 6, 4, 12);
 
 		LeafSim.tick(level, exposed.getX(), exposed.getZ(), LATE_FALL, level.getRandom());
 		BlockState first = level.getBlockState(exposed);
 		helper.assertTrue(first.getBlock() == ModBlocks.crumblingFor(Blocks.OAK_LEAVES), "Leaves the wind hits should start to crumble");
 		helper.assertTrue(first.getValue(CrumblingLeavesBlock.DISTANCE) == 1, "The crumbling block should keep the leaves' distance from the trunk");
-		helper.assertTrue(leaves(helper, 8, 6) == 1, "The loose leaves should pile up against the wall, got " + leaves(helper, 8, 6));
+		helper.assertTrue(leaves(helper, 10, 6) == 1, "The loose leaves should pile up against the wall, got " + leaves(helper, 10, 6));
 
 		for (int i = 0; i < 200 && !CrumblingLeavesBlock.isBare(level.getBlockState(exposed)); i++) {
 			LeafSim.tick(level, exposed.getX(), exposed.getZ(), LATE_FALL, level.getRandom());
 		}
 
-		helper.assertTrue(CrumblingLeavesBlock.isBare(level.getBlockState(exposed)), "The block should crumble down to bare branches");
-		helper.assertTrue(leaves(helper, 8, 6) == 4, "Each stage should add to the pile at the wall, got " + leaves(helper, 8, 6));
+		helper.assertTrue(CrumblingLeavesBlock.isBare(level.getBlockState(exposed)), "The block should crumble down to bare branches, got " + level.getBlockState(exposed));
+		helper.assertTrue(leaves(helper, 10, 6) == 4, "Each stage should add to the pile at the wall, got " + leaves(helper, 10, 6));
 
-		for (int x = 9; x < 16; x++) {
+		for (int x = 11; x < 16; x++) {
 			helper.assertTrue(leaves(helper, x, 6) == 0, "No leaves may pass through or around the wall");
 		}
 
@@ -443,18 +453,18 @@ public class WeatherTests {
 	public void windstormFlattensExposedGrass(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		floor(helper, Blocks.GRASS_BLOCK);
-		wall(helper, 9, 3);
-		helper.setBlock(new BlockPos(4, 1, 5), Blocks.SHORT_GRASS);
-		helper.setBlock(new BlockPos(11, 1, 5), Blocks.SHORT_GRASS);
-		BlockPos open = abs(helper, 4, 1, 5);
-		BlockPos lee = abs(helper, 11, 1, 5);
+		wall(helper, 10, 3);
+		helper.setBlock(new BlockPos(6, 1, 5), Blocks.SHORT_GRASS);
+		helper.setBlock(new BlockPos(12, 1, 5), Blocks.SHORT_GRASS);
+		BlockPos open = abs(helper, 6, 1, 5);
+		BlockPos lee = abs(helper, 12, 1, 5);
 
 		for (int i = 0; i < 60; i++) {
 			WorldSim.flattenGrass(level, open.getX(), open.getZ(), SUMMER_STORM, level.getRandom());
 			WorldSim.flattenGrass(level, lee.getX(), lee.getZ(), SUMMER_STORM, level.getRandom());
 		}
 
-		helper.assertTrue(level.getBlockState(open).isAir(), "A windstorm should tear up grass in the open");
+		helper.assertTrue(level.getBlockState(open).isAir(), "A windstorm should tear up grass in the open, got " + level.getBlockState(open));
 		helper.assertTrue(level.getBlockState(lee).is(Blocks.SHORT_GRASS), "Grass behind a wall should survive");
 		helper.succeed();
 	}

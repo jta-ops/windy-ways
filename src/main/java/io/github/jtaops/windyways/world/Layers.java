@@ -229,8 +229,8 @@ public final class Layers {
 
 			int nextY = surfaceY(level, kind, nx, nz);
 
-			// Ground ahead stands at least a block above what is being carried: that is a wall. Stop in front of it.
-			if (nextY > travelY) {
+			// A single block's rise is blown over. Anything taller is a wall, and what is carried stops in front of it.
+			if (nextY > travelY + 1) {
 				break;
 			}
 

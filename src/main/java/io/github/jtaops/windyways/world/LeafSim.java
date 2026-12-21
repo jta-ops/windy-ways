@@ -101,7 +101,8 @@ public final class LeafSim {
 
 	/** Picks a random leaf block in the top of this column, or {@code null} if the column has none. */
 	public static @Nullable BlockPos pickLeaves(ServerLevel level, int x, int z, RandomSource random) {
-		int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+		// WORLD_SURFACE counts every block that is not air, which is the only heightmap sure to include crumbling leaves.
+		int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		BlockPos picked = null;
 		int seen = 0;
