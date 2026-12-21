@@ -118,7 +118,10 @@ public class TrickleBlock extends Block {
 
 	public static boolean touchesWater(LevelReader level, BlockPos pos) {
 		for (Direction direction : Direction.Plane.HORIZONTAL) {
-			if (!level.getFluidState(pos.relative(direction)).isEmpty()) {
+			BlockPos side = pos.relative(direction);
+
+			// Beside it, or on the bank just above it.
+			if (!level.getFluidState(side).isEmpty() || !level.getFluidState(side.below()).isEmpty()) {
 				return true;
 			}
 		}
