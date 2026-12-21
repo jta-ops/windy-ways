@@ -1,0 +1,115 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "leaves": "windyways:block/thinning_leaves_3",
+    "branch": "windyways:block/bare_branches",
+    "particle": "windyways:block/thinning_leaves_3"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#leaves",
+          "tintindex": 0,
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0.8,
+        0,
+        8
+      ],
+      "to": [
+        15.2,
+        16,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "faces": {
+        "north": {
+          "texture": "#branch"
+        },
+        "south": {
+          "texture": "#branch"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        0.8
+      ],
+      "to": [
+        8,
+        16,
+        15.2
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45,
+        "rescale": true
+      },
+      "faces": {
+        "west": {
+          "texture": "#branch"
+        },
+        "east": {
+          "texture": "#branch"
+        }
+      }
+    }
+  ]
+}

@@ -18,6 +18,9 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 
 import io.github.jtaops.windyways.WindyWays;
+import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.WeatherEvent;
+import io.github.jtaops.windyways.settings.Settings;
 
 /**
  * {@code /season} shows the date. {@code /season set <season>} and {@code /season length <days>} change the calendar
@@ -35,8 +38,18 @@ public final class SeasonCommand {
 				set.then(literal(season.id()).executes(context -> setSeason(context, season)));
 			}
 
+			LiteralArgumentBuilder<CommandSourceStack> event = literal("event");
+			event.then(literal("clear").executes(context -> forceEvent(context, WeatherEvent.NONE)));
+
+			for (WeatherEvent weather : WeatherEvent.values()) {
+				if (weather != WeatherEvent.NONE) {
+					event.then(literal(weather.id()).executes(context -> forceEvent(context, weather)));
+				}
+			}
+
 			dispatcher.register(literal("season")
 					.executes(SeasonCommand::query)
+					.then(event.requires(PermissionPredicates.require(WindyWays.id("command/season/event"), PermissionLevel.GAMEMASTERS)))
 					.then(set.requires(PermissionPredicates.require(WindyWays.id("command/season/set"), PermissionLevel.GAMEMASTERS)))
 					.then(literal("length")
 							.requires(PermissionPredicates.require(WindyWays.id("command/season/length"), PermissionLevel.GAMEMASTERS))
@@ -72,6 +85,17 @@ public final class SeasonCommand {
 		SeasonClock clock = Seasons.clock(level).startingSeason(season, Seasons.dayTime(level));
 		Seasons.setClock(level, clock);
 		context.getSource().sendSuccess(() -> Component.translatable("commands.windyways.season.set", Component.translatable(season.translationKey())), true);
+		return 1;
+	}
+
+	/** Starts an event now, for at least two minutes, or ends the one that is running. */
+	private static int forceEvent(CommandContext<CommandSourceStack> context, WeatherEvent event) {
+		ServerLevel level = overworld(context);
+		long until = event == WeatherEvent.NONE ? 0L : Seasons.dayTime(level) + Math.max(2400L, Climate.eventSlotTicks(Seasons.clock(level)));
+		Settings.set(level, Settings.get(level).withForcedEvent(event, until));
+		context.getSource().sendSuccess(() -> event == WeatherEvent.NONE
+				? Component.translatable("commands.windyways.season.event.clear")
+				: Component.translatable("commands.windyways.season.event", Component.translatable(event.translationKey())), true);
 		return 1;
 	}
 

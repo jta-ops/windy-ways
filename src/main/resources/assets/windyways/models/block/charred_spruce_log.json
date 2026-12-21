@@ -1,0 +1,7 @@
+{
+  "parent": "windyways:block/tinted_cube_column",
+  "textures": {
+    "end": "minecraft:block/spruce_log_top",
+    "side": "minecraft:block/spruce_log"
+  }
+}

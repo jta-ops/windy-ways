@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.WeatherEvent;
 import io.github.jtaops.windyways.season.Season;
 
@@ -40,6 +41,11 @@ public final class SeasonColors {
 		return opaque(mix(base, target, turn));
 	}
 
+	/** The colour of a patch of leaf litter: one of the fall colours, picked by where it lies, a little dulled. */
+	public static int litter(BlockPos pos) {
+		return opaque(mix(FALL_PALETTE[Math.floorMod(hash(pos), FALL_PALETTE.length)], WINTER_LEAF, 0.25f));
+	}
+
 	public static int grass(int base, @Nullable Climate climate) {
 		if (climate == null) {
 			return opaque(base);
@@ -48,7 +54,8 @@ public final class SeasonColors {
 		return switch (climate.season()) {
 			case SUMMER -> {
 				// Greenest at the start, driest at midsummer, and a heatwave bleaches it further.
-				float dry = (float) Math.sin(Math.PI * climate.progress()) * 0.7f + (climate.event() == WeatherEvent.HEATWAVE ? 0.25f : 0.0f);
+				float dry = (float) Math.sin(Math.PI * climate.progress()) * 0.7f + (climate.event() == WeatherEvent.HEATWAVE ? 0.25f : 0.0f)
+						+ (climate.extreme() == Extreme.SCORCHING_SUMMER ? 0.4f : 0.0f);
 				yield opaque(mix(base, DRY_GRASS, Math.min(1.0f, dry)));
 			}
 			case FALL -> opaque(mix(base, DRY_GRASS, 0.25f * (1.0f - climate.progress()) + 0.15f));
@@ -74,7 +81,7 @@ public final class SeasonColors {
 			return -1;
 		}
 
-		return climate.season().ordinal() * 1000 + (int) (climate.progress() * 24.0f) * 2 + (climate.event() == WeatherEvent.HEATWAVE ? 1 : 0);
+		return climate.season().ordinal() * 1000 + (int) (climate.progress() * 24.0f) * 4 + (climate.event() == WeatherEvent.HEATWAVE ? 1 : 0) + climate.extreme().ordinal() * 2;
 	}
 
 	public static int mix(int from, int to, float amount) {

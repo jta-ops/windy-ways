@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "wind=6": {
+      "model": "windyways:block/weather_vane",
+      "y": 0
+    },
+    "wind=0": {
+      "model": "windyways:block/weather_vane",
+      "y": 90
+    },
+    "wind=2": {
+      "model": "windyways:block/weather_vane",
+      "y": 180
+    },
+    "wind=4": {
+      "model": "windyways:block/weather_vane",
+      "y": 270
+    },
+    "wind=7": {
+      "model": "windyways:block/weather_vane_diagonal",
+      "y": 0
+    },
+    "wind=1": {
+      "model": "windyways:block/weather_vane_diagonal",
+      "y": 90
+    },
+    "wind=3": {
+      "model": "windyways:block/weather_vane_diagonal",
+      "y": 180
+    },
+    "wind=5": {
+      "model": "windyways:block/weather_vane_diagonal",
+      "y": 270
+    }
+  }
+}

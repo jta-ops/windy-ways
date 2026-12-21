@@ -10,38 +10,45 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 
 import io.github.jtaops.windyways.block.CrumblingLeavesBlock;
 import io.github.jtaops.windyways.block.ModBlocks;
+import io.github.jtaops.windyways.client.particle.GustParticle;
+import io.github.jtaops.windyways.client.particle.LeafParticle;
 import io.github.jtaops.windyways.climate.Climate;
 import io.github.jtaops.windyways.climate.SeasonalClimate;
 import io.github.jtaops.windyways.climate.Shelter;
 import io.github.jtaops.windyways.item.ModItems;
-import io.github.jtaops.windyways.world.LeafSim;
+import io.github.jtaops.windyways.particle.ModParticles;
 
 /**
  * Everything the player sees of the weather: leaves and grass changing colour with the season, loose leaves and
- * blown snow in the air, and what the two pairs of goggles reveal.
+ * streaks of wind in the air, and what the two pairs of goggles reveal.
  */
 public final class ClientWeather {
-	/** Vanilla's fixed leaf colours for the trees that ignore the biome. */
+	/** Leaf colours for the trees whose colour does not come from the biome. */
 	private static final int BIRCH = 0x80A755;
 	private static final int SPRUCE = 0x619961;
 	private static final int MANGROVE = 0x92C648;
+	private static final int CHERRY = 0xF0A6C4;
+	private static final int PALE_OAK = 0x8F958A;
+	private static final int AZALEA = 0x6E9440;
 	private static final int DEFAULT_FOLIAGE = 0x48B518;
 	private static final int DEFAULT_GRASS = 0x7CBD6B;
+	/** The soot-dark tint that turns a vanilla texture into its charred version. Matches tools/generate_assets.py. */
+	public static final int CHARRED = 0x3A3531;
 	/** Redrawing every chunk is costly, so colours are refreshed at most this often. */
 	private static final int MIN_REDRAW_TICKS = 200;
 	private static final int REDRAW_CHUNKS = 12;
@@ -58,43 +65,62 @@ public final class ClientWeather {
 	}
 
 	public static void init() {
-		registerLeaves(-1, Blocks.OAK_LEAVES, Blocks.JUNGLE_LEAVES, Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES);
-		registerLeaves(BIRCH, Blocks.BIRCH_LEAVES);
-		registerLeaves(SPRUCE, Blocks.SPRUCE_LEAVES);
-		registerLeaves(MANGROVE, Blocks.MANGROVE_LEAVES);
+		ParticleProviderRegistry.getInstance().register(ModParticles.LEAF, sprites ->
+				(type, level, x, y, z, velocityX, velocityY, velocityZ, random) -> new LeafParticle(level, x, y, z, velocityX, velocityY, velocityZ, sprites.get(random), random));
+		ParticleProviderRegistry.getInstance().register(ModParticles.GUST, sprites ->
+				(type, level, x, y, z, velocityX, velocityY, velocityZ, random) -> new GustParticle(level, x, y, z, velocityX, velocityY, velocityZ, sprites.get(random), random));
 
-		BlockTintSource grass = new BlockTintSource() {
-			@Override
-			public int color(BlockState state) {
-				return 0xFF000000 | DEFAULT_GRASS;
-			}
+		// Vanilla leaves that take a tint, together with their crumbling twins.
+		registerLeaves(-1, true, Blocks.OAK_LEAVES, Blocks.JUNGLE_LEAVES, Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES);
+		registerLeaves(BIRCH, true, Blocks.BIRCH_LEAVES);
+		registerLeaves(SPRUCE, true, Blocks.SPRUCE_LEAVES);
+		registerLeaves(MANGROVE, true, Blocks.MANGROVE_LEAVES);
+		// These vanilla leaves have their colour painted in, so only their crumbling twins are tinted.
+		registerLeaves(CHERRY, false, Blocks.CHERRY_LEAVES);
+		registerLeaves(PALE_OAK, false, Blocks.PALE_OAK_LEAVES);
+		registerLeaves(AZALEA, false, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES);
 
-			@Override
-			public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-				return SeasonColors.grass(level.getBlockTint(pos, BiomeColors.GRASS_COLOR_RESOLVER), climate);
-			}
-		};
-		BlockColorRegistry.register(List.of(grass), Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN);
+		BlockColorRegistry.register(List.of(tint(DEFAULT_GRASS, (level, pos) -> SeasonColors.grass(level.getBlockTint(pos, BiomeColors.GRASS_COLOR_RESOLVER), climate))),
+				Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.FERN);
+		// Litter is the colour of the leaves that made it: a mix of fall colours, never green.
+		BlockColorRegistry.register(List.of(tint(0xB5722E, (level, pos) -> SeasonColors.litter(pos))), ModBlocks.LEAF_PILE);
+		BlockColorRegistry.register(List.of(tint(0x3F76E4, (level, pos) -> 0xFF000000 | level.getBlockTint(pos, BiomeColors.WATER_COLOR_RESOLVER))), ModBlocks.TRICKLE);
+
+		List<Block> charred = new ArrayList<>();
+		charred.add(ModBlocks.BURNED_GROUND);
+		ModBlocks.charredBlocks().forEach(charred::add);
+		BlockColorRegistry.register(List.of(tint(CHARRED, (level, pos) -> 0xFF000000 | CHARRED)), charred.toArray(Block[]::new));
 	}
 
-	/** Gives leaves, and their crumbling twins, a tint that follows the season. {@code fixed} is -1 for biome colour. */
-	private static void registerLeaves(int fixed, Block... leaves) {
-		BlockTintSource tint = new BlockTintSource() {
+	private interface WorldTint {
+		int color(BlockAndTintGetter level, BlockPos pos);
+	}
+
+	private static BlockTintSource tint(int fallback, WorldTint inWorld) {
+		return new BlockTintSource() {
 			@Override
 			public int color(BlockState state) {
-				return 0xFF000000 | (fixed == -1 ? DEFAULT_FOLIAGE : fixed);
+				return 0xFF000000 | fallback;
 			}
 
 			@Override
 			public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-				int base = fixed == -1 ? level.getBlockTint(pos, BiomeColors.FOLIAGE_COLOR_RESOLVER) : fixed;
-				return SeasonColors.leaf(base, pos, climate);
+				return inWorld.color(level, pos);
 			}
 		};
+	}
 
-		List<Block> blocks = new ArrayList<>(List.of(leaves));
+	/** Gives leaves a tint that follows the season. {@code fixed} is -1 for biome colour. */
+	private static void registerLeaves(int fixed, boolean tintVanilla, Block... leaves) {
+		BlockTintSource source = tint(fixed == -1 ? DEFAULT_FOLIAGE : fixed, (level, pos) ->
+				SeasonColors.leaf(fixed == -1 ? level.getBlockTint(pos, BiomeColors.FOLIAGE_COLOR_RESOLVER) : fixed, pos, climate));
+		List<Block> blocks = new ArrayList<>();
 
 		for (Block block : leaves) {
+			if (tintVanilla) {
+				blocks.add(block);
+			}
+
 			CrumblingLeavesBlock twin = ModBlocks.crumblingFor(block);
 
 			if (twin != null) {
@@ -102,7 +128,7 @@ public final class ClientWeather {
 			}
 		}
 
-		BlockColorRegistry.register(List.of(tint), blocks.toArray(Block[]::new));
+		BlockColorRegistry.register(List.of(source), blocks.toArray(Block[]::new));
 	}
 
 	public static void tick(Minecraft client) {
@@ -150,7 +176,10 @@ public final class ClientWeather {
 		ambient(level, player, climate, random);
 
 		if (ModItems.isWearing(player, ModItems.WIND_GOGGLES)) {
-			showWind(level, player, climate, random);
+			showWind(level, player, climate, random, 8);
+		} else if (climate.windStrength() > 1.1f) {
+			// A strong wind can be seen without goggles: an occasional streak in the open air.
+			showWind(level, player, climate, random, climate.windStrength() > 2.0f ? 2 : 1);
 		}
 
 		if (ModItems.isWearing(player, ModItems.TEMPERATURE_GOGGLES)) {
@@ -158,49 +187,51 @@ public final class ClientWeather {
 		}
 	}
 
-	/** Leaves coming off the trees and snow blowing along the ground, more of both the harder the wind blows. */
+	/** A few leaves coming off trees that are shedding, and a little snow lifting off open ground in a strong wind. */
 	private static void ambient(ClientLevel level, LocalPlayer player, Climate climate, RandomSource random) {
 		BlockPos centre = player.blockPosition();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		int tries = Math.min(40, 4 + Math.round(climate.windStrength() * 10.0f));
+		int tries = Math.min(6, 1 + Math.round(climate.windStrength() * 2.0f));
 		double speed = Math.min(0.6, 0.08 + climate.windStrength() * 0.12);
 
 		for (int i = 0; i < tries; i++) {
 			int x = centre.getX() + random.nextInt(33) - 16;
 			int z = centre.getZ() + random.nextInt(33) - 16;
-			int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+			int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 
-			// Loose leaves from any block that is shedding.
 			int y = top - 1 - random.nextInt(6);
 			BlockState state = level.getBlockState(cursor.set(x, y, z));
 			boolean shedding = state.getBlock() instanceof CrumblingLeavesBlock && !CrumblingLeavesBlock.isBare(state);
 
-			if (shedding && level.getBlockState(cursor.set(x, y - 1, z)).isAir()) {
-				level.addParticle(ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, LeafSim.LEAF_COLOR), x + random.nextDouble(), y - 0.05, z + random.nextDouble(), climate.windX() * speed, -0.02, climate.windZ() * speed);
+			if (shedding && random.nextFloat() < 0.5f && level.getBlockState(cursor.set(x, y - 1, z)).isAir()) {
+				level.addParticle(ModParticles.LEAF, x + random.nextDouble(), y - 0.05, z + random.nextDouble(), 0.0, -0.03, 0.0);
 			}
 
 			// Spindrift: snow lifted off open ground by a strong wind.
-			cursor.set(x, top, z);
-
-			if (climate.windStrength() > 0.8f && level.getBlockState(cursor.set(x, top - 1, z)).is(Blocks.SNOW) && !Shelter.isSheltered(level, cursor, climate)) {
+			if (climate.windStrength() > 0.9f && random.nextFloat() < 0.4f && level.getBlockState(cursor.set(x, top - 1, z)).is(Blocks.SNOW)
+					&& !Shelter.isSheltered(level, cursor.set(x, top, z), climate)) {
 				level.addParticle(ParticleTypes.SNOWFLAKE, x + random.nextDouble(), top + 0.1 + random.nextDouble() * 0.4, z + random.nextDouble(), climate.windX() * speed, 0.01, climate.windZ() * speed);
 			}
 		}
 	}
 
-	/** Wind goggles: bright streaks ride the wind wherever it can reach. Behind a wall there are none. */
-	private static void showWind(ClientLevel level, LocalPlayer player, Climate climate, RandomSource random) {
-		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-		double speed = Math.min(0.9, 0.1 + climate.windStrength() * 0.2);
+	/** Streaks of moving air wherever the wind can reach. Behind a wall there are none. */
+	private static void showWind(ClientLevel level, LocalPlayer player, Climate climate, RandomSource random, int count) {
+		if (climate.windStrength() < 0.05f) {
+			return;
+		}
 
-		for (int i = 0; i < 30; i++) {
-			double x = player.getX() + random.nextDouble() * 24.0 - 12.0;
-			double y = player.getEyeY() + random.nextDouble() * 8.0 - 3.0;
-			double z = player.getZ() + random.nextDouble() * 24.0 - 12.0;
+		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+		double speed = Math.min(0.8, 0.08 + climate.windStrength() * 0.18);
+
+		for (int i = 0; i < count; i++) {
+			double x = player.getX() + random.nextDouble() * 28.0 - 14.0;
+			double y = player.getEyeY() + random.nextDouble() * 9.0 - 3.0;
+			double z = player.getZ() + random.nextDouble() * 28.0 - 14.0;
 			cursor.set(x, y, z);
 
 			if (level.getBlockState(cursor).isAir() && !Shelter.isSheltered(level, cursor, climate)) {
-				level.addParticle(ParticleTypes.END_ROD, x, y, z, climate.windX() * speed, 0.0, climate.windZ() * speed);
+				level.addParticle(ModParticles.GUST, x, y, z, climate.windX() * speed, 0.0, climate.windZ() * speed);
 			}
 		}
 	}
@@ -210,12 +241,12 @@ public final class ClientWeather {
 		BlockPos centre = player.blockPosition();
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-		for (int i = 0; i < 24; i++) {
+		for (int i = 0; i < 10; i++) {
 			int x = centre.getX() + random.nextInt(21) - 10;
 			int z = centre.getZ() + random.nextInt(21) - 10;
-			int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+			int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 			int color = SeasonColors.temperature(climate.temperature(level, cursor.set(x, y, z)));
-			level.addParticle(new DustParticleOptions(color, 1.6f), x + random.nextDouble(), y + 0.3, z + random.nextDouble(), 0.0, 0.0, 0.0);
+			level.addParticle(new DustParticleOptions(color, 1.4f), x + random.nextDouble(), y + 0.3, z + random.nextDouble(), 0.0, 0.0, 0.0);
 		}
 	}
 }

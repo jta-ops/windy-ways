@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.LightLayer;
 
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.Shelter;
 import io.github.jtaops.windyways.climate.WeatherEvent;
 import io.github.jtaops.windyways.item.ModItems;
@@ -23,7 +24,7 @@ public final class PlayerWeather {
 	public static void tick(ServerLevel level, ServerPlayer player, Climate climate) {
 		if (climate.event() == WeatherEvent.BLIZZARD && isExposedToBlizzard(level, player, climate)) {
 			// A blizzard drains your hearts, and your hunger twice as fast.
-			player.hurtServer(level, level.damageSources().freeze(), 1.0f);
+			player.hurtServer(level, level.damageSources().freeze(), climate.extreme() == Extreme.HARSH_WINTER ? 2.0f : 1.0f);
 			player.causeFoodExhaustion(0.6f);
 		}
 
@@ -47,8 +48,7 @@ public final class PlayerWeather {
 
 	public static String compass(Climate climate) {
 		// Where the wind is blowing towards. Angle 0 is +X (east), turning towards +Z (south).
-		double angle = Math.atan2(climate.windZ(), climate.windX());
-		return COMPASS[Math.floorMod((int) Math.round(angle / (Math.PI / 4.0)), 8)];
+		return COMPASS[climate.compassIndex()];
 	}
 
 	private static Component windReadout(ServerLevel level, ServerPlayer player, Climate climate) {

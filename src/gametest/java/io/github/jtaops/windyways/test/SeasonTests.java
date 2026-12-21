@@ -25,6 +25,19 @@ public class SeasonTests {
 		helper.assertTrue(clock.season(10 * DAY) == Season.WINTER, "Winter follows fall");
 		helper.assertTrue(clock.season(20 * DAY) == Season.SPRING, "Spring follows winter");
 		helper.assertTrue(clock.season(30 * DAY) == Season.SUMMER, "Summer follows spring");
+		helper.assertTrue(clock.season(40 * DAY - 1) == Season.SUMMER && clock.season(40 * DAY) == Season.FALL, "Summer is followed by fall, never winter");
+		helper.assertTrue(Season.SUMMER.next() == Season.FALL && Season.FALL.next() == Season.WINTER && Season.WINTER.next() == Season.SPRING && Season.SPRING.next() == Season.SUMMER,
+				"The order is summer, fall, winter, spring");
+
+		// Walk a clock through three years a quarter-day at a time: the season only ever steps to the next one.
+		Season previous = clock.season(0L);
+
+		for (long time = 0L; time < 120 * DAY; time += DAY / 4) {
+			Season now = clock.season(time);
+			helper.assertTrue(now == previous || now == previous.next(), "Seasons must not skip: " + previous + " went to " + now);
+			previous = now;
+		}
+
 		helper.assertTrue(clock.season(40 * DAY) == Season.FALL, "The year wraps to fall");
 		helper.assertTrue(clock.year(40 * DAY) == 2L, "The year wraps to year 2");
 		helper.assertTrue(clock.dayOfSeason(13 * DAY + 5) == 4, "Day of season counts from 1");

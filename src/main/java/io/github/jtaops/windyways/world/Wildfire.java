@@ -10,20 +10,21 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import io.github.jtaops.windyways.block.ModBlocks;
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.Shelter;
 import io.github.jtaops.windyways.climate.WeatherEvent;
-import io.github.jtaops.windyways.season.Season;
 
 /**
- * Summer wildfire. A lightning strike starts a fire front that runs with the wind across grass and brush, leaving
- * burned ground behind, and stops at water, bare rock, rain or the end of its fuel.
- *
- * <p>Only fires this class started are tracked, so a player's fireplace never becomes a wildfire.
+ * Wildfire. Any fire that takes hold on something that burns (lightning, flint and steel, lava, a house alight)
+ * becomes a fire front. It runs with the wind across grass, climbs trees, and leaves charred wood and burned ground
+ * behind. It stops at water, bare rock, rain or the end of its fuel. How eagerly it spreads depends on the season.
  */
 public final class Wildfire {
 	/** Hard cap on burning cells, so a fire can never run away with the server. */
@@ -45,12 +46,32 @@ public final class Wildfire {
 		CELLS.clear();
 	}
 
-	/** True in the dry season, when lightning can start a wildfire. */
-	public static boolean canStart(Climate climate) {
-		return climate.season() == Season.SUMMER;
+	/** How readily fire spreads right now: 1 in an ordinary summer, more in the heat, little in the cold and wet. */
+	public static float heat(Climate climate) {
+		float season = switch (climate.season()) {
+			case SUMMER -> 1.0f;
+			case FALL -> 0.6f;
+			case SPRING -> 0.35f;
+			case WINTER -> 0.15f;
+		};
+
+		if (climate.extreme() == Extreme.SCORCHING_SUMMER) {
+			season *= 2.0f;
+		} else if (climate.event() == WeatherEvent.HEATWAVE) {
+			season *= 1.5f;
+		}
+
+		return season;
 	}
 
-	/** Lights the ground at {@code pos} (the block above the fuel) as the start of a wildfire. */
+	/** Called whenever a fire block appears in the world, however it was lit. Fire on fuel joins the wildfire. */
+	public static void adopt(ServerLevel level, BlockPos pos) {
+		if (CELLS.size() < MAX_CELLS && !CELLS.containsKey(pos) && hasFuel(level, pos)) {
+			CELLS.put(pos.immutable(), 0);
+		}
+	}
+
+	/** Lights {@code pos} as part of a wildfire. Returns false if fire cannot stand there. */
 	public static boolean ignite(ServerLevel level, BlockPos pos) {
 		if (CELLS.size() >= MAX_CELLS || !canBurn(level, pos)) {
 			return false;
@@ -61,15 +82,41 @@ public final class Wildfire {
 		return true;
 	}
 
-	/** True if a fire can stand at {@code pos}: open or brushy, on fuel, and not beside water. */
+	/** Lightning starts fires easily: the strike lights whatever it hit, or the nearest thing beside it that burns. */
+	public static boolean strike(ServerLevel level, BlockPos pos) {
+		if (ignite(level, pos)) {
+			return true;
+		}
+
+		for (Direction direction : Direction.values()) {
+			if (ignite(level, pos.relative(direction))) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** True if something that burns is underneath or beside {@code pos}. */
+	public static boolean hasFuel(ServerLevel level, BlockPos pos) {
+		for (Direction direction : Direction.values()) {
+			if (direction != Direction.UP && level.getBlockState(pos.relative(direction)).is(ModBlocks.WILDFIRE_FUEL)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** True if a fire can stand at {@code pos}: open or brushy, touching fuel, and not beside water. */
 	public static boolean canBurn(ServerLevel level, BlockPos pos) {
 		BlockState here = level.getBlockState(pos);
 
-		if (!(here.isAir() || here.canBeReplaced()) || !here.getFluidState().isEmpty() || here.is(ModBlocks.PUDDLE) || here.is(Blocks.FIRE)) {
+		if (!(here.isAir() || here.canBeReplaced()) || !here.getFluidState().isEmpty() || here.is(ModBlocks.TRICKLE) || here.is(Blocks.FIRE)) {
 			return false;
 		}
 
-		if (!level.getBlockState(pos.below()).is(ModBlocks.WILDFIRE_FUEL)) {
+		if (!hasFuel(level, pos)) {
 			return false;
 		}
 
@@ -92,13 +139,13 @@ public final class Wildfire {
 
 		List<BlockPos> spread = new ArrayList<>();
 		List<BlockPos> finished = new ArrayList<>();
-		float heat = climate.event() == WeatherEvent.HEATWAVE ? 1.5f : climate.season() == Season.SUMMER ? 1.0f : 0.3f;
-		float push = Math.min(1.0f, 0.25f + climate.windStrength() * 0.35f) * heat;
+		float heat = heat(climate);
+		float push = Math.min(1.0f, (0.25f + climate.windStrength() * 0.35f) * heat);
 
 		for (Map.Entry<BlockPos, Integer> cell : CELLS.entrySet()) {
 			BlockPos pos = cell.getKey();
 
-			if (!level.isLoaded(pos) || !level.getBlockState(pos).is(Blocks.FIRE) || (level.isRaining() && level.canSeeSky(pos))) {
+			if (!level.isLoaded(pos) || !level.getBlockState(pos).is(BlockTags.FIRE) || (level.isRaining() && level.canSeeSky(pos))) {
 				finished.add(pos);
 				continue;
 			}
@@ -125,6 +172,11 @@ public final class Wildfire {
 				spread.add(pos.offset(dx, 0, dz));
 			}
 
+			// Fire climbs: up a trunk, into the leaves, up a wooden wall.
+			if (random.nextFloat() < 0.5f * heat) {
+				spread.add(pos.above());
+			}
+
 			if (age >= BURN_STEPS) {
 				finished.add(pos);
 			}
@@ -146,7 +198,7 @@ public final class Wildfire {
 		}
 	}
 
-	/** A cell has burned through: the fire goes out and the ground under it is left burned. */
+	/** A cell has burned through: the fire goes out and everything it was touching is left charred. */
 	private static void burnOut(ServerLevel level, BlockPos pos) {
 		CELLS.remove(pos);
 
@@ -154,14 +206,46 @@ public final class Wildfire {
 			return;
 		}
 
-		if (level.getBlockState(pos).is(Blocks.FIRE)) {
+		if (level.getBlockState(pos).is(BlockTags.FIRE)) {
 			level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 		}
 
-		BlockState ground = level.getBlockState(pos.below());
-
-		if (ground.is(BlockTags.DIRT) || ground.is(Blocks.GRASS_BLOCK) || ground.is(ModBlocks.LEAF_PILE)) {
-			level.setBlockAndUpdate(pos.below(), ModBlocks.BURNED_GROUND.defaultBlockState());
+		for (Direction direction : Direction.values()) {
+			if (direction != Direction.UP) {
+				char_(level, pos.relative(direction));
+			}
 		}
+	}
+
+	/**
+	 * Turns one block into what fire leaves of it: logs and planks into their charred forms, grass and dirt into
+	 * burned ground, and leaves and litter into nothing.
+	 */
+	public static boolean char_(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		Block charred = ModBlocks.charredFor(state.getBlock());
+
+		if (charred != null) {
+			BlockState burned = charred.defaultBlockState();
+
+			if (state.hasProperty(RotatedPillarBlock.AXIS) && burned.hasProperty(RotatedPillarBlock.AXIS)) {
+				burned = burned.setValue(RotatedPillarBlock.AXIS, state.getValue(RotatedPillarBlock.AXIS));
+			}
+
+			level.setBlockAndUpdate(pos, burned);
+			return true;
+		}
+
+		if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.PODZOL) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.MOSS_BLOCK)) {
+			level.setBlockAndUpdate(pos, ModBlocks.BURNED_GROUND.defaultBlockState());
+			return true;
+		}
+
+		if (Shelter.isLeafy(state) || state.is(ModBlocks.LEAF_PILE)) {
+			level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			return true;
+		}
+
+		return false;
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "windyways:block/charred_dark_oak_log"
+    },
+    "axis=z": {
+      "model": "windyways:block/charred_dark_oak_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "windyways:block/charred_dark_oak_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

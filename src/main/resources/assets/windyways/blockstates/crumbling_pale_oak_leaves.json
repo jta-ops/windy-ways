@@ -1,13 +1,13 @@
 {
   "variants": {
     "stage=1": {
-      "model": "windyways:block/crumbling_pale_oak_leaves_1"
+      "model": "windyways:block/crumbling_leaves_1"
     },
     "stage=2": {
-      "model": "windyways:block/crumbling_pale_oak_leaves_2"
+      "model": "windyways:block/crumbling_leaves_2"
     },
     "stage=3": {
-      "model": "windyways:block/crumbling_pale_oak_leaves_3"
+      "model": "windyways:block/crumbling_leaves_3"
     },
     "stage=4": {
       "model": "windyways:block/bare_branches"

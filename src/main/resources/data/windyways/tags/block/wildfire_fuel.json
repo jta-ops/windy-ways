@@ -1,6 +1,9 @@
 {
   "values": [
     "#minecraft:leaves",
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "#minecraft:wool",
     "windyways:leaf_pile",
     {
       "id": "minecraft:grass_block",

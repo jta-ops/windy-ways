@@ -1,0 +1,6 @@
+{
+  "parent": "windyways:block/tinted_cube_all",
+  "textures": {
+    "all": "minecraft:block/mangrove_planks"
+  }
+}

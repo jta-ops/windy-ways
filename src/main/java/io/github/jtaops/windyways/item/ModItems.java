@@ -1,5 +1,7 @@
 package io.github.jtaops.windyways.item;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 import net.minecraft.core.Registry;
@@ -26,29 +28,43 @@ public final class ModItems {
 	public static final Item WIND_GOGGLES = register("wind_goggles", Item::new, new Item.Properties().stacksTo(1).equippable(EquipmentSlot.HEAD));
 	/** Worn on the head: shows how warm or cold the ground around you is. */
 	public static final Item TEMPERATURE_GOGGLES = register("temperature_goggles", Item::new, new Item.Properties().stacksTo(1).equippable(EquipmentSlot.HEAD));
+	/** Left by fire. Fertilises plants like bone meal. */
+	public static final Item ASH = register("ash", AshItem::new, new Item.Properties());
 
-	public static final Item THIN_ICE = blockItem("thin_ice", ModBlocks.THIN_ICE);
+	public static final Item WEATHER_VANE = blockItem("weather_vane", ModBlocks.WEATHER_VANE);
 	public static final Item LEAF_PILE = blockItem("leaf_pile", ModBlocks.LEAF_PILE);
-	public static final Item PUDDLE = blockItem("puddle", ModBlocks.PUDDLE);
+	public static final Item BRITTLE_ICE = blockItem("brittle_ice", ModBlocks.BRITTLE_ICE);
 	public static final Item BURNED_GROUND = blockItem("burned_ground", ModBlocks.BURNED_GROUND);
+	private static final List<Item> CHARRED = new ArrayList<>();
 
 	public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, WindyWays.id("windy_ways"));
+
+	static {
+		for (Block block : ModBlocks.charredBlocks()) {
+			CHARRED.add(blockItem(BuiltInRegistries.BLOCK.getKey(block).getPath(), block));
+		}
+	}
 
 	private ModItems() {
 	}
 
 	public static void init() {
-		// Crumbling leaves are deliberately left out: they only exist as a stage of a tree losing its leaves.
+		// Crumbling leaves and trickles are deliberately left out: they only exist as a passing stage of the weather.
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, TAB, FabricCreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.windyways"))
 				.icon(() -> new ItemStack(WIND_GOGGLES))
 				.displayItems((context, entries) -> {
 					entries.accept(WIND_GOGGLES);
 					entries.accept(TEMPERATURE_GOGGLES);
+					entries.accept(WEATHER_VANE);
+					entries.accept(ASH);
 					entries.accept(LEAF_PILE);
-					entries.accept(THIN_ICE);
-					entries.accept(PUDDLE);
+					entries.accept(BRITTLE_ICE);
 					entries.accept(BURNED_GROUND);
+
+					for (Item charred : CHARRED) {
+						entries.accept(charred);
+					}
 				})
 				.build());
 	}

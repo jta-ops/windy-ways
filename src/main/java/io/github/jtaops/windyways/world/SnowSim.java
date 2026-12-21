@@ -14,14 +14,16 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import io.github.jtaops.windyways.block.ModBlocks;
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.WeatherEvent;
 
 /** Winter snow: falling, melting near torches, loading roofs, sliding off steep ones, and avalanching. */
 public final class SnowSim {
 	/** Block light at or above this keeps snow away. A torch gives 14 at its own block, so it clears a few blocks. */
 	public static final int HEAT_LIGHT = 11;
-	/** Snowfall alone stops at two blocks deep; only drifts and avalanches pile higher. */
+	/** Snowfall alone stops at two blocks deep; only drifts and avalanches pile higher. A harsh winter allows three. */
 	public static final int MAX_FALL_DEPTH = 2 * Layers.PER_BLOCK;
+	public static final int MAX_HARSH_FALL_DEPTH = 3 * Layers.PER_BLOCK;
 	/** A flat roof gives way when its snow reaches this many layers. */
 	public static final int ROOF_BREAK_LAYERS = 8;
 	/** Snow starts to slide when it stands this many layers above the column next to it. */
@@ -46,11 +48,12 @@ public final class SnowSim {
 		}
 
 		if (level.isRaining() && level.canSeeSky(surface)) {
-			// A blizzard dumps snow three times as fast.
-			int flakes = climate.event() == WeatherEvent.BLIZZARD ? 3 : 1;
+			// A blizzard dumps snow three times as fast, and a harsh winter doubles whatever falls.
+			boolean harsh = climate.extreme() == Extreme.HARSH_WINTER;
+			int flakes = (climate.event() == WeatherEvent.BLIZZARD ? 3 : 1) * (harsh ? 2 : 1);
 
 			for (int i = 0; i < flakes; i++) {
-				snowOn(level, x, z);
+				snowOn(level, x, z, harsh ? MAX_HARSH_FALL_DEPTH : MAX_FALL_DEPTH);
 			}
 		}
 
@@ -67,6 +70,10 @@ public final class SnowSim {
 
 	/** One snowfall's worth of snow lands on this column. */
 	public static void snowOn(ServerLevel level, int x, int z) {
+		snowOn(level, x, z, MAX_FALL_DEPTH);
+	}
+
+	public static void snowOn(ServerLevel level, int x, int z, int maxDepth) {
 		int surfaceY = Layers.surfaceY(level, Layers.SNOW, x, z);
 		BlockPos support = new BlockPos(x, surfaceY - 1, z);
 		BlockState supportState = level.getBlockState(support);
@@ -76,7 +83,7 @@ public final class SnowSim {
 			return;
 		}
 
-		if (Layers.depth(level, Layers.SNOW, x, z) >= MAX_FALL_DEPTH) {
+		if (Layers.depth(level, Layers.SNOW, x, z) >= maxDepth) {
 			return;
 		}
 

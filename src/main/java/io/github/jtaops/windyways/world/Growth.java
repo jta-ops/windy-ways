@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import io.github.jtaops.windyways.block.ModBlocks;
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.WeatherEvent;
 
 /**
@@ -21,6 +22,11 @@ public final class Growth {
 	 * Growth multiplier for a plant at {@code pos}: 0 stops it, 1 is vanilla speed, above 1 gives extra growth ticks.
 	 */
 	public static float factor(ServerLevel level, BlockPos pos, BlockState plant, Climate climate) {
+		// A scorching summer is a drought: nothing grows until it breaks.
+		if (climate.extreme() == Extreme.SCORCHING_SUMMER) {
+			return 0.0f;
+		}
+
 		float factor = byTemperature(climate.temperature(level, pos));
 
 		if (factor <= 0.0f) {

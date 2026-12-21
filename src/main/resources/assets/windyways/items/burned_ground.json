@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "windyways:block/burned_ground"
+    "model": "windyways:block/burned_ground",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 3814705
+      }
+    ]
   }
 }

@@ -14,25 +14,30 @@ import io.github.jtaops.windyways.settings.WindySettings;
 
 /**
  * A snapshot of the weather the mod cares about: season, wind, the day's event and how far the season has shifted
- * temperatures. Everything is worked out from the season clock, so the server and every client agree without any
- * extra syncing. Simulation code takes a {@code Climate} as a parameter so it can be tested with made-up weather.
+ * temperatures. Everything is worked out from the season clock and the synced settings, so the server and every
+ * client agree without extra packets. Simulation code takes a {@code Climate} as a parameter so it can be tested
+ * with made-up weather.
  *
  * @param season       current season
  * @param progress     0..1 through the season
  * @param event        today's special weather, usually {@link WeatherEvent#NONE}
+ * @param extreme      whether this season of this year is an extreme one
  * @param windX        wind direction, unit vector X
  * @param windZ        wind direction, unit vector Z
  * @param windStrength 0 is calm, 1 is a normal breezy day, 2 and above is a storm
  * @param tempShift    added to a biome's temperature for the time of year
  * @param effectSpeed  the player's effect speed setting
  */
-public record Climate(Season season, float progress, WeatherEvent event, float windX, float windZ, float windStrength, float tempShift, float effectSpeed) {
+public record Climate(Season season, float progress, WeatherEvent event, Extreme extreme, float windX, float windZ, float windStrength, float tempShift, float effectSpeed) {
 	/** Vanilla's line between rain and snow. */
 	public static final float FREEZING = 0.15f;
 	/** Temperature lost per block climbed above the tree line start. */
 	public static final float LAPSE_PER_BLOCK = 0.004f;
 	public static final int LAPSE_START_Y = 80;
-	public static final float EVENT_CHANCE = 0.10f;
+	/** One year in four is extreme. */
+	public static final float EXTREME_YEAR_CHANCE = 0.25f;
+	/** Events are rolled at most once a minute, however short the seasons are, so they never pile up. */
+	public static final long MIN_EVENT_SLOT = SeasonClock.TICKS_PER_MINUTE;
 
 	/** The climate right now in this level, or {@code null} where there are no seasons. */
 	public static @Nullable Climate of(Level level) {
@@ -49,9 +54,10 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 		Season season = clock.season(dayTime);
 		float progress = clock.progress(dayTime);
 		long seasonTime = dayTime + clock.offsetTicks();
-		WeatherEvent event = eventAt(clock, dayTime);
+		Extreme extreme = extremeAt(clock, dayTime);
+		WeatherEvent event = eventAt(clock, dayTime, settings);
 
-		// Direction wanders slowly; two sine waves of different length keep it from repeating in an obvious loop.
+		// Direction wanders slowly; sine waves of different length keep it from repeating in an obvious loop.
 		double t = seasonTime;
 		double angle = 1.3 * Math.sin(t / 9000.0) + 0.9 * Math.sin(t / 23000.0 + 1.7) + 0.35 * Math.sin(t / 2100.0 + 0.4);
 		// Strength breathes in gusts.
@@ -64,35 +70,67 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 		};
 		float strength = (float) (Math.max(0.05, gust) * seasonal) * event.windMultiplier() * settings.windStrength();
 
-		return new Climate(season, progress, event, (float) Math.cos(angle), (float) Math.sin(angle), strength, tempShift(season, progress, event), settings.effectSpeed());
+		return new Climate(season, progress, event, extreme, (float) Math.cos(angle), (float) Math.sin(angle), strength, tempShift(season, progress, event, extreme), settings.effectSpeed());
 	}
 
 	/** A hand-made climate for tests and tools. */
 	public static Climate fixed(Season season, float progress, WeatherEvent event, float windX, float windZ, float windStrength) {
-		return new Climate(season, progress, event, windX, windZ, windStrength, tempShift(season, progress, event), 1.0f);
+		return fixed(season, progress, event, Extreme.NONE, windX, windZ, windStrength);
 	}
 
-	/** Length of one event slot. A slot is a day, or a twelfth of the season when seasons are shorter than 12 days. */
+	public static Climate fixed(Season season, float progress, WeatherEvent event, Extreme extreme, float windX, float windZ, float windStrength) {
+		return new Climate(season, progress, event, extreme, windX, windZ, windStrength, tempShift(season, progress, event, extreme), 1.0f);
+	}
+
+	/** Length of one event slot. A slot is a day, or a twelfth of the season when seasons are short. */
 	public static long eventSlotTicks(SeasonClock clock) {
-		return Math.max(200L, Math.min(SeasonClock.TICKS_PER_DAY, clock.ticksPerSeason() / 12L));
+		return Math.max(MIN_EVENT_SLOT, Math.min(SeasonClock.TICKS_PER_DAY, clock.ticksPerSeason() / 12L));
 	}
 
 	public static long eventSlot(SeasonClock clock, long dayTime) {
 		return Math.floorDiv(dayTime + clock.offsetTicks(), eventSlotTicks(clock));
 	}
 
-	public static WeatherEvent eventAt(SeasonClock clock, long dayTime) {
-		long slot = eventSlot(clock, dayTime);
+	/** Whether the year a moment falls in is extreme, and if so which of its seasons. */
+	public static Extreme extremeYear(long year) {
+		if (unit(year, 0xE87A3EL) >= EXTREME_YEAR_CHANCE) {
+			return Extreme.NONE;
+		}
 
-		if (unit(slot, 0x5EA50L) >= EVENT_CHANCE) {
+		return unit(year, 0x51DE5L) < 0.5f ? Extreme.HARSH_WINTER : Extreme.SCORCHING_SUMMER;
+	}
+
+	/** The extreme in force right now: only during the matching season of an extreme year. */
+	public static Extreme extremeAt(SeasonClock clock, long dayTime) {
+		Extreme year = extremeYear(clock.year(dayTime));
+		Season season = clock.season(dayTime);
+
+		if ((year == Extreme.HARSH_WINTER && season == Season.WINTER) || (year == Extreme.SCORCHING_SUMMER && season == Season.SUMMER)) {
+			return year;
+		}
+
+		return Extreme.NONE;
+	}
+
+	public static WeatherEvent eventAt(SeasonClock clock, long dayTime, WindySettings settings) {
+		if (settings.forcedEvent() != 0 && dayTime < settings.forcedUntil()) {
+			return WeatherEvent.values()[settings.forcedEvent()];
+		}
+
+		long slot = eventSlot(clock, dayTime);
+		// Extreme seasons are stormy ones: three times the usual chance.
+		float chance = settings.eventChance() * (extremeAt(clock, dayTime) == Extreme.NONE ? 1.0f : 3.0f);
+
+		if (unit(slot, 0x5EA50L) >= chance) {
 			return WeatherEvent.NONE;
 		}
 
-		return WeatherEvent.forSeason(clock.season(dayTime), unit(slot, 0xE7E27L));
+		WeatherEvent event = WeatherEvent.forSeason(clock.season(dayTime), unit(slot, 0xE7E27L));
+		return settings.allows(event) ? event : WeatherEvent.NONE;
 	}
 
 	/** How much the time of year moves temperatures. Winter is deeply negative, summer mildly positive. */
-	public static float tempShift(Season season, float progress, WeatherEvent event) {
+	public static float tempShift(Season season, float progress, WeatherEvent event, Extreme extreme) {
 		float shift = switch (season) {
 			case FALL -> lerp(progress, 0.1f, -0.5f);
 			case WINTER -> progress < 0.5f ? lerp(progress * 2.0f, -0.7f, -0.9f) : lerp((progress - 0.5f) * 2.0f, -0.9f, -0.7f);
@@ -100,10 +138,16 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 			case SUMMER -> progress < 0.5f ? lerp(progress * 2.0f, 0.1f, 0.3f) : lerp((progress - 0.5f) * 2.0f, 0.3f, 0.1f);
 		};
 
-		return switch (event) {
-			case BLIZZARD -> shift - 0.3f;
-			case HEATWAVE -> shift + 0.4f;
-			default -> shift;
+		shift += switch (event) {
+			case BLIZZARD -> -0.3f;
+			case HEATWAVE -> 0.4f;
+			default -> 0.0f;
+		};
+
+		return switch (extreme) {
+			case HARSH_WINTER -> shift - 0.4f;
+			case SCORCHING_SUMMER -> shift + 0.5f;
+			case NONE -> shift;
 		};
 	}
 
@@ -145,6 +189,11 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 		return stepX() == 0 && dz == 0 ? 1 : dz;
 	}
 
+	/** Which of eight compass directions the wind blows towards: 0 east, 2 south, 4 west, 6 north, odd in between. */
+	public int compassIndex() {
+		return Math.floorMod((int) Math.round(Math.atan2(windZ, windX) / (Math.PI / 4.0)), 8);
+	}
+
 	public boolean isStormy() {
 		return event == WeatherEvent.WINDSTORM || event == WeatherEvent.BLIZZARD;
 	}
@@ -161,7 +210,7 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 				yield Math.max(0.0f, Math.min(1.0f, (progress - start) / 0.25f));
 			}
 			case WINTER -> 1.0f;
-			case SPRING -> Math.max(0.0f, 1.0f - progress * 2.5f);
+			case SPRING -> Math.max(0.0f, 1.0f - progress * 4.0f);
 			case SUMMER -> 0.0f;
 		};
 	}
@@ -170,7 +219,7 @@ public record Climate(Season season, float progress, WeatherEvent event, float w
 		return from + (to - from) * t;
 	}
 
-	/** A repeatable pseudo-random value in 0..1 for a slot number. */
+	/** A repeatable pseudo-random value in 0..1 for a slot or year number. */
 	private static float unit(long value, long salt) {
 		long h = value * 0x9E3779B97F4A7C15L + salt;
 		h ^= h >>> 32;

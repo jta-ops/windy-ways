@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "windyways:block/charred_cherry_planks",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 3814705
+      }
+    ]
+  }
+}

@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "windyways:block/leaf_pile_2"
+    "model": "windyways:item/leaf_pile",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 11891246
+      }
+    ]
   }
 }

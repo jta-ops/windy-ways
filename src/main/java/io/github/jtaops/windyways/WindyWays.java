@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier;
 
 import io.github.jtaops.windyways.block.ModBlocks;
 import io.github.jtaops.windyways.item.ModItems;
+import io.github.jtaops.windyways.particle.ModParticles;
 import io.github.jtaops.windyways.season.SeasonCommand;
 import io.github.jtaops.windyways.season.Seasons;
 import io.github.jtaops.windyways.settings.Settings;
@@ -22,6 +23,7 @@ public class WindyWays implements ModInitializer {
 	public void onInitialize() {
 		ModBlocks.init();
 		ModItems.init();
+		ModParticles.init();
 		Seasons.init();
 		SeasonCommand.init();
 		Settings.init();

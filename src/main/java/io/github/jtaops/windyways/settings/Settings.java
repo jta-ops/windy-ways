@@ -89,7 +89,7 @@ public final class Settings {
 			Seasons.setClock(overworld, clock.withTicksPerSeason(ticksPerSeason, Seasons.dayTime(overworld)));
 		}
 
-		WindySettings settings = new WindySettings(payload.windStrength(), payload.effectSpeed());
+		WindySettings settings = get(overworld).withPlayerChoices(payload.windStrength(), payload.effectSpeed(), payload.eventChance(), payload.eventMask());
 
 		if (!settings.equals(get(overworld))) {
 			set(overworld, settings);

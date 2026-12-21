@@ -24,7 +24,7 @@ public class SettingsScreenTest implements FabricClientGameTest {
 			context.takeScreenshot("settings_screen_defaults");
 			context.setScreen(() -> null);
 
-			context.runOnClient(client -> ClientPlayNetworking.send(new UpdateSettingsPayload(SeasonClock.TICKS_PER_MINUTE, 2.0f, 5.0f)));
+			context.runOnClient(client -> ClientPlayNetworking.send(new UpdateSettingsPayload(SeasonClock.TICKS_PER_MINUTE, 2.0f, 5.0f, 0.2f, WindySettings.ALL_EVENTS)));
 			singleplayer.getConnection().waitForServerboundPackets();
 			context.waitTicks(5);
 
@@ -32,6 +32,7 @@ public class SettingsScreenTest implements FabricClientGameTest {
 			WindySettings serverSettings = singleplayer.getServer().computeOnServer(server -> Settings.get(server.overworld()));
 			check(serverLength == SeasonClock.TICKS_PER_MINUTE, "Server should accept the season length from the world owner");
 			check(serverSettings.windStrength() == 2.0f && serverSettings.effectSpeed() == 5.0f, "Server should accept wind and effect speed");
+			check(serverSettings.eventChance() == 0.2f, "Server should accept the event chance");
 
 			singleplayer.getConnection().waitForClientboundPackets();
 			context.waitTicks(5);
@@ -48,7 +49,7 @@ public class SettingsScreenTest implements FabricClientGameTest {
 
 			// A quick tour for the screenshots: a few seconds of each season at high effect speed, so a person can
 			// see what the world looks like without having to play through a year.
-			context.runOnClient(client -> ClientPlayNetworking.send(new UpdateSettingsPayload(4L * SeasonClock.TICKS_PER_DAY, 1.5f, 20.0f)));
+			context.runOnClient(client -> ClientPlayNetworking.send(new UpdateSettingsPayload(4L * SeasonClock.TICKS_PER_DAY, 1.5f, 20.0f, 0.0f, WindySettings.ALL_EVENTS)));
 			singleplayer.getConnection().waitForServerboundPackets();
 			singleplayer.getServer().runCommand("time set noon");
 			singleplayer.getServer().runCommand("item replace entity @a armor.head with windyways:wind_goggles");
@@ -58,6 +59,11 @@ public class SettingsScreenTest implements FabricClientGameTest {
 			tour(context, singleplayer, "spring", "clear");
 			tour(context, singleplayer, "summer", "clear");
 
+			singleplayer.getServer().runCommand("season set fall");
+			singleplayer.getServer().runCommand("season event windstorm");
+			context.waitTicks(200);
+			context.takeScreenshot("tour_windstorm");
+			singleplayer.getServer().runCommand("season event clear");
 			singleplayer.getServer().runCommand("item replace entity @a armor.head with windyways:temperature_goggles");
 			context.waitTicks(40);
 			context.takeScreenshot("tour_temperature_goggles");

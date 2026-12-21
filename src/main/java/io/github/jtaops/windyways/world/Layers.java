@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -30,8 +31,9 @@ public final class Layers {
 	 * @param property  its layer count property
 	 * @param full      a solid block that counts as eight layers (snow blocks), or {@code null}
 	 * @param heightmap which heightmap finds the ground for this material
+	 * @param maxDepth  the deepest this material may ever lie, in layers
 	 */
-	public record Kind(Block layer, IntegerProperty property, @Nullable Block full, Heightmap.Types heightmap) {
+	public record Kind(Block layer, IntegerProperty property, @Nullable Block full, Heightmap.Types heightmap, int maxDepth) {
 		boolean isLayer(BlockState state) {
 			return state.is(layer);
 		}
@@ -46,9 +48,9 @@ public final class Layers {
 	}
 
 	/** Snow settles on top of everything, tree canopies included. */
-	public static final Kind SNOW = new Kind(Blocks.SNOW, SnowLayerBlock.LAYERS, Blocks.SNOW_BLOCK, Heightmap.Types.MOTION_BLOCKING);
-	/** Leaves fall through the canopy to the ground. */
-	public static final Kind LEAVES = new Kind(ModBlocks.LEAF_PILE, LeafPileBlock.LAYERS, null, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
+	public static final Kind SNOW = new Kind(Blocks.SNOW, SnowLayerBlock.LAYERS, Blocks.SNOW_BLOCK, Heightmap.Types.MOTION_BLOCKING, 3 * PER_BLOCK);
+	/** Leaves fall through the canopy to the ground. A leaf pile is never more than one block deep. */
+	public static final Kind LEAVES = new Kind(ModBlocks.LEAF_PILE, LeafPileBlock.LAYERS, null, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, PER_BLOCK);
 
 	private Layers() {
 	}
@@ -155,10 +157,16 @@ public final class Layers {
 			return true;
 		}
 
+		if (depthBelow(level, kind, pos.getX(), pos.getY(), pos.getZ()) >= kind.maxDepth()) {
+			return false;
+		}
+
 		BlockState here = level.getBlockState(pos);
 		BlockState fresh = kind.layer().defaultBlockState();
+		// Snow buries small flowers as it buries grass.
+		boolean open = here.isAir() || here.canBeReplaced() || (kind == SNOW && here.is(BlockTags.SMALL_FLOWERS));
 
-		if ((here.isAir() || here.canBeReplaced()) && here.getFluidState().isEmpty() && !kind.isPart(here) && fresh.canSurvive(level, pos)) {
+		if (open && here.getFluidState().isEmpty() && !kind.isPart(here) && fresh.canSurvive(level, pos)) {
 			level.setBlockAndUpdate(pos, fresh);
 			return true;
 		}
@@ -211,8 +219,6 @@ public final class Layers {
 		return false;
 	}
 
-	/** How many layers deep a wind-built drift may grow: three blocks, enough to reach a low roof. */
-	public static final int MAX_DRIFT = 3 * PER_BLOCK;
 	private static final int MAX_CARRY = 6;
 
 	/**
@@ -270,7 +276,7 @@ public final class Layers {
 			return null;
 		}
 
-		if (depth(level, kind, cx, cz) >= MAX_DRIFT || !remove(level, kind, x, z)) {
+		if (depth(level, kind, cx, cz) >= kind.maxDepth() || !remove(level, kind, x, z)) {
 			return null;
 		}
 

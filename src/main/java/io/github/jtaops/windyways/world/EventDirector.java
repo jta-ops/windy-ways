@@ -10,19 +10,27 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import io.github.jtaops.windyways.climate.Climate;
+import io.github.jtaops.windyways.climate.Extreme;
 import io.github.jtaops.windyways.climate.WeatherEvent;
+import io.github.jtaops.windyways.season.Season;
 import io.github.jtaops.windyways.season.SeasonClock;
 import io.github.jtaops.windyways.season.Seasons;
 
 /** Starts each day's special weather: tells the players, sets the sky to match, and throws the lightning. */
 public final class EventDirector {
-	private static long lastSlot = Long.MIN_VALUE;
+	/** Dry lightning strikes this often near each player. */
+	private static final long STRIKE_EVERY = 100L;
+	private static final int STRIKE_RANGE = 48;
+
+	private static WeatherEvent lastEvent = WeatherEvent.NONE;
+	private static Season lastSeason;
 
 	private EventDirector() {
 	}
 
 	public static void reset() {
-		lastSlot = Long.MIN_VALUE;
+		lastEvent = WeatherEvent.NONE;
+		lastSeason = null;
 	}
 
 	public static void tick(ServerLevel level, Climate climate, RandomSource random) {
@@ -32,27 +40,57 @@ public final class EventDirector {
 			return;
 		}
 
-		long slot = Climate.eventSlot(clock, Seasons.dayTime(level));
+		if (climate.season() != lastSeason) {
+			// An extreme season announces itself on its first day.
+			if (lastSeason != null && climate.extreme() != Extreme.NONE) {
+				tell(level, Component.translatable(climate.extreme().translationKey() + ".start"));
+			}
 
-		if (slot != lastSlot) {
-			lastSlot = slot;
+			lastSeason = climate.season();
+		}
 
-			if (climate.event() != WeatherEvent.NONE) {
-				begin(level, climate.event(), (int) Climate.eventSlotTicks(clock));
+		if (climate.event() != lastEvent) {
+			lastEvent = climate.event();
+
+			if (lastEvent != WeatherEvent.NONE) {
+				begin(level, lastEvent, (int) Climate.eventSlotTicks(clock));
 			}
 		}
 
-		// Dry lightning: a strike somewhere near each player every ten seconds or so.
-		if (climate.event() == WeatherEvent.DRY_LIGHTNING && level.getGameTime() % 200L == 0L) {
+		if (climate.event() == WeatherEvent.DRY_LIGHTNING && level.getGameTime() % STRIKE_EVERY == 0L) {
 			for (ServerPlayer player : level.players()) {
-				int x = player.blockPosition().getX() + random.nextInt(97) - 48;
-				int z = player.blockPosition().getZ() + random.nextInt(97) - 48;
-				BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+				BlockPos target = tallestNear(level, player.blockPosition(), random);
 
-				if (level.isLoaded(pos)) {
-					EntityTypes.LIGHTNING_BOLT.spawn(level, pos, EntitySpawnReason.EVENT);
+				if (target != null) {
+					EntityTypes.LIGHTNING_BOLT.spawn(level, target, EntitySpawnReason.EVENT);
 				}
 			}
+		}
+	}
+
+	/**
+	 * Lightning goes for whatever stands tallest. A dozen random spots around {@code centre} are compared and the
+	 * highest one is struck, so hilltops, tall trees and towers take the hits.
+	 */
+	public static BlockPos tallestNear(ServerLevel level, BlockPos centre, RandomSource random) {
+		BlockPos best = null;
+
+		for (int i = 0; i < 12; i++) {
+			int x = centre.getX() + random.nextInt(STRIKE_RANGE * 2 + 1) - STRIKE_RANGE;
+			int z = centre.getZ() + random.nextInt(STRIKE_RANGE * 2 + 1) - STRIKE_RANGE;
+			BlockPos candidate = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+
+			if (level.isLoaded(candidate) && (best == null || candidate.getY() > best.getY())) {
+				best = candidate;
+			}
+		}
+
+		return best;
+	}
+
+	private static void tell(ServerLevel level, Component message) {
+		for (ServerPlayer player : level.players()) {
+			player.sendSystemMessage(message);
 		}
 	}
 
@@ -62,11 +100,7 @@ public final class EventDirector {
 	}
 
 	private static void begin(ServerLevel level, WeatherEvent event, int duration) {
-		Component message = Component.translatable(event.translationKey() + ".start");
-
-		for (ServerPlayer player : level.players()) {
-			player.sendSystemMessage(message);
-		}
+		tell(level, Component.translatable(event.translationKey() + ".start"));
 
 		switch (event) {
 			case BLIZZARD, DOWNPOUR -> weather(level, "rain", duration);
